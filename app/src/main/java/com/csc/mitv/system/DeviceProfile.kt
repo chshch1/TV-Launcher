@@ -28,41 +28,15 @@ class DeviceProfile(
      */
     val ignoresPictureBacklight: Boolean = false,
     /**
-     * At power-on, let the stock launcher be on screen this long (ms) before Home Guard takes Home.
-     * Whaley WTV43K1J (Helios, Android 5.0.2) ends its boot, and stops the power light breathing,
-     * only once its own launcher has been seen; taken over before its first frame, the light kept
-     * breathing until the next standby (issue #902, the reporter's test with adb). Nothing an app
-     * can read tells this apart, hence a profile entry.
-     */
-    val bootStockMs: Int = 0,
-    /**
      * The TV takes `screen_brightness` and moves `mActualBacklight`, yet the panel stays as it was:
      * its picture middleware owns the backlight (Coocaa 5S09_A3, MStar, Android 6, issue #895,
      * checked by the owner in front of the TV). Control Center opens the TV's picture settings
      * instead of a slider that changes nothing. Nothing on the TV tells this apart.
      */
     val ignoresScreenBrightness: Boolean = false,
-    /**
-     * Home Guard filters keys whenever the screen is on, whatever is in front, and answers Home
-     * itself. For firmwares whose own Home force-stops the app in front: Redmi Projector 4
-     * (mt5873, Android 13) did so to Aerial and to any app, a 1-2 s flash each press, and with
-     * the filter on it never did, but a held volume key then moved one step only (issue #684, the
-     * reporter's local build). Which of the two is worse is the owner's call, so only by profile.
-     */
-    val filterHomeAlways: Boolean = false,
-    /**
-     * Home Guard filters no keys at all. Up to Android 11 it otherwise filters everywhere, and on
-     * LeTV X4-40 (MStar 6A938, Android 6) one press of a direction key then moved two to five
-     * places, in the firmware's own lists as well, while getevent showed one press and injected
-     * keys moved one (issue #115, the reporter's test with the capability removed). Home then goes
-     * to the system: 0.2-0.5 s on that TV with the stock launcher showing for about 1 s, and up to
-     * 5 s where Android holds app starts after Home (TCL MT5879). The owner's call, so only by profile.
-     */
-    val neverFilterKeys: Boolean = false,
 ) {
     val isEmpty get() = hiddenHardware.isEmpty() && labels.isEmpty() && xiaomiSourceIds.isEmpty() &&
-        xiaomiFallbackSourceIds.isEmpty() && !ignoresPictureBacklight && bootStockMs <= 0 &&
-        !ignoresScreenBrightness && !filterHomeAlways && !neverFilterKeys
+        xiaomiFallbackSourceIds.isEmpty() && !ignoresPictureBacklight && !ignoresScreenBrightness
 
     /** The same fields `devices.json` uses, without the matching ones (models, buildMajorBelow, buildAtLeast). */
     fun toJson(): JSONObject = JSONObject().apply {
@@ -71,10 +45,7 @@ class DeviceProfile(
         if (xiaomiSourceIds.isNotEmpty()) put("xiaomiSources", JSONObject(xiaomiSourceIds.toSortedMap().mapKeys { it.key.toString() }))
         if (xiaomiFallbackSourceIds.isNotEmpty()) put("xiaomiFallbackSources", JSONObject(xiaomiFallbackSourceIds.toSortedMap().mapKeys { it.key.toString() }))
         if (ignoresPictureBacklight) put("ignoresPictureBacklight", true)
-        if (bootStockMs > 0) put("bootStockMs", bootStockMs)
         if (ignoresScreenBrightness) put("ignoresScreenBrightness", true)
-        if (filterHomeAlways) put("filterHomeAlways", true)
-        if (neverFilterKeys) put("neverFilterKeys", true)
     }
 
     /** Where the profile in use came from, for the diagnostics. */
@@ -154,10 +125,7 @@ class DeviceProfile(
                 xiaomiSourceIds = ints("xiaomiSources"),
                 xiaomiFallbackSourceIds = ints("xiaomiFallbackSources"),
                 ignoresPictureBacklight = o.optBoolean("ignoresPictureBacklight", false),
-                bootStockMs = o.optInt("bootStockMs", 0).coerceIn(0, 45_000),
                 ignoresScreenBrightness = o.optBoolean("ignoresScreenBrightness", false),
-                filterHomeAlways = o.optBoolean("filterHomeAlways", false),
-                neverFilterKeys = o.optBoolean("neverFilterKeys", false),
             )
         }
 

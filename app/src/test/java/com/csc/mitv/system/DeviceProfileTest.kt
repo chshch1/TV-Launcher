@@ -35,7 +35,6 @@ class DeviceProfileTest {
         assertEquals(mapOf(4 to 23, 5 to 24, 6 to 25), mfzp0.xiaomiSourceIds)
 
         assertTrue(DeviceProfile.match(json, "MiTV_MFTP0", 0)!!.ignoresPictureBacklight)
-        assertEquals(0, DeviceProfile.match(json, "MiTV-NSOP0", 22)!!.bootStockMs)
         // Only Xiaomi and Redmi entries are shipped.
         assertNull(DeviceProfile.match(json, "WTV43K1J", 0))
         assertNull(DeviceProfile.match(json, "KONKA Android TV V810", 0))
@@ -54,21 +53,18 @@ class DeviceProfileTest {
     }
 
     @Test fun jsonRoundTrips() {
-        val p = DeviceProfile(setOf(8, 3), mapOf(6 to "HDMI 1"), mapOf(6 to 23), mapOf(7 to 25), true, bootStockMs = 1500)
+        val p = DeviceProfile(setOf(8, 3), mapOf(6 to "HDMI 1"), mapOf(6 to 23), mapOf(7 to 25), true,
+            ignoresScreenBrightness = true)
         val back = DeviceProfile.parse(JSONObject(p.toJson().toString()))
         assertEquals(p.hiddenHardware, back.hiddenHardware)
         assertEquals(p.labels, back.labels)
         assertEquals(p.xiaomiSourceIds, back.xiaomiSourceIds)
         assertEquals(p.xiaomiFallbackSourceIds, back.xiaomiFallbackSourceIds)
         assertTrue(back.ignoresPictureBacklight)
-        assertEquals(1500, back.bootStockMs)
+        assertTrue(back.ignoresScreenBrightness)
         assertTrue(DeviceProfile().isEmpty)
-        assertFalse(DeviceProfile(bootStockMs = 1000).isEmpty)
-        assertFalse(DeviceProfile(neverFilterKeys = true).isEmpty)
-        assertTrue(DeviceProfile(neverFilterKeys = true).toJson().optBoolean("neverFilterKeys"))
-        assertFalse(DeviceProfile(filterHomeAlways = true).isEmpty)
-        assertTrue(DeviceProfile.parse(JSONObject(DeviceProfile(filterHomeAlways = true).toJson().toString())).filterHomeAlways)
-        assertFalse(back.filterHomeAlways)
+        assertFalse(DeviceProfile(ignoresScreenBrightness = true).isEmpty)
+        assertTrue(DeviceProfile(ignoresScreenBrightness = true).toJson().optBoolean("ignoresScreenBrightness"))
         assertEquals("{}", DeviceProfile().toJson().toString())
     }
 
