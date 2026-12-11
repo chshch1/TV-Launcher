@@ -18,7 +18,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 : "${TV:?set TV to the TV IP address, e.g. TV=<tv-ip> $0}"
-REPO=pengchujin/aerial-tv
+REPO=chshch1/TV-Launcher
 command -v adb >/dev/null || { echo "adb not found. macOS: brew install android-platform-tools; Linux: install android-tools / adb." >&2; exit 1; }
 PKG=com.csc.mitv
 APK_NAME=MiTV.apk
@@ -112,8 +112,7 @@ download_apk() (
   command -v unzip >/dev/null || { echo "unzip is required to check downloaded APKs. Install unzip and run again." >&2; return 1; }
   partial=$(mktemp "${TMPDIR:-/tmp}/MiTV.XXXXXX") || return 1
   trap 'rm -f "$partial"' EXIT
-  for url in "https://aerial.qust.me/download/MiTV.apk" \
-             "https://github.com/$REPO/releases/latest/download/MiTV.apk"; do
+  for url in "https://github.com/$REPO/releases/latest/download/MiTV.apk"; do
     echo "Downloading $url" >&2
     if curl -fL --progress-bar --connect-timeout 10 -o "$partial" "$url"; then
       if unzip -tq "$partial" </dev/null >/dev/null 2>&1; then

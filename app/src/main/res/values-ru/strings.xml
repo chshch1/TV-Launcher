@@ -10,10 +10,10 @@
     <string name="cc_volume">Громкость</string>
     <string name="cc_muted">Звук выключен</string>
     <string name="cc_volume_external">На аудиосистеме</string>
-    <string name="cc_home_default">Aerial — ваш главный экран</string>
+    <string name="cc_home_default">MiTV — ваш главный экран</string>
     <string name="cc_home_not_default">Не главный экран по умолчанию</string>
-    <string name="cc_setup_title">Сделайте Aerial главным экраном</string>
-    <string name="cc_setup_body">Если Aerial установлен только из APK, он открывается, но кнопка «Домой», включение и выход из ожидания по-прежнему ведут в прежний лаунчер.</string>
+    <string name="cc_setup_title">Сделайте MiTV главным экраном</string>
+    <string name="cc_setup_body">Если MiTV установлен только из APK, он открывается, но кнопка «Домой», включение и выход из ожидания по-прежнему ведут в прежний лаунчер.</string>
     <string name="cc_setup_home">Выбрать приложение главного экрана по умолчанию</string>
     <string name="cc_setup_scan">Или настройте всё с компьютера (рекомендуется)</string>
     <string name="cc_setup_scan_hint">Отсканируйте телефоном, чтобы получить команду для этого телевизора и подсказку для ИИ-агента.</string>
@@ -133,7 +133,7 @@
     <string name="st_plate_none">Нет</string>
     <string name="st_sounds">Звуки</string>
     <string name="st_sounds_hint">Звук при перемещении фокуса, выборе и нажатии «Назад», как на Apple TV.</string>
-    <string name="st_sounds_tv_hint">Собственные звуки клавиш телевизора, как в его меню. Если они выключены в настройках телевизора, звука не будет: тогда выберите Aerial.</string>
+    <string name="st_sounds_tv_hint">Собственные звуки клавиш телевизора, как в его меню. Если они выключены в настройках телевизора, звука не будет: тогда выберите MiTV.</string>
     <string name="st_sounds_tv">ТВ</string>
     <string name="st_on">Вкл.</string>
     <string name="st_off">Выкл.</string>
@@ -158,11 +158,11 @@
     <string name="cc_inputs_list">Показывать в списке</string>
     <string name="cc_inputs_list_hint">Снимите отметку с источников, которых у телевизора нет или которыми вы не пользуетесь. Они пропадут из списка и с главного экрана.</string>
     <string name="cc_inputs_cec">Переключать при включении устройства</string>
-    <string name="cc_inputs_cec_hint">Когда приставка или консоль включается по HDMI-CEC (One Touch Play), телевизор переключается на её источник, как это делает его собственный главный экран. Не каждый телевизор сообщает об этом; телевизоры на Amlogic, как многие Xiaomi, сообщают, а на телевизорах Whaley это работает, пока открыт главный экран Aerial.</string>
+    <string name="cc_inputs_cec_hint">Когда приставка или консоль включается по HDMI-CEC (One Touch Play), телевизор переключается на её источник, как это делает его собственный главный экран. Не каждый телевизор сообщает об этом; телевизоры на Amlogic, как многие Xiaomi, сообщают, а на телевизорах Whaley это работает, пока открыт главный экран MiTV.</string>
     <string name="cc_inputs_pin">Показывать на главном экране (любое число)</string>
     <string name="cc_inputs_boot">При включении телевизора (один)</string>
-    <string name="cc_inputs_boot_none">Ничего, оставаться в Aerial</string>
-    <string name="cc_inputs_boot_hint">Переключаться на этот источник при включении телевизора или выходе из ожидания. Кнопка «Домой» по-прежнему возвращает в Aerial.</string>
+    <string name="cc_inputs_boot_none">Ничего, оставаться в MiTV</string>
+    <string name="cc_inputs_boot_hint">Переключаться на этот источник при включении телевизора или выходе из ожидания. Кнопка «Домой» по-прежнему возвращает в MiTV.</string>
     <string name="cc_inputs_pin_hint">Закреплённые источники появляются плитками в начале главного экрана; выберите одну, чтобы сразу переключиться. Удерживайте плитку, чтобы переместить или убрать её.</string>
     <string name="menu_unpin_source">Убрать с главного экрана</string>
     <string name="menu_source_device">Подключённое устройство</string>
@@ -176,23 +176,23 @@
     <string name="device_set_top_box">ТВ-приставка</string>
     <string name="device_speaker">Саундбар</string>
     <string name="cc_update_available">Новая версия: %s</string>
-    <string name="cc_update_title">Aerial %s</string>
+    <string name="cc_update_title">MiTV %s</string>
     <string name="cc_update_notes">Что нового в %s</string>
-    <string name="cc_update_current">На этом телевизоре установлен Aerial %s.</string>
+    <string name="cc_update_current">На этом телевизоре установлен MiTV %s.</string>
     <string name="cc_update_keeps">Ваши приложения, раскладка, обои и настройки останутся без изменений.</string>
     <string name="cc_update_scan">Отсканируйте телефоном, чтобы узнать, как обновиться (скопировать команду установки или передать её ИИ-агенту).</string>
     <string name="cc_update_scan_else">Не получается установить? Отсканируйте телефоном, чтобы увидеть другие способы обновления.</string>
     <string name="cc_update_install">Скачать и установить</string>
     <string name="cc_update_waiting">Ожидание установки…</string>
     <string name="cc_update_downloading">Загрузка… %d%%</string>
-    <string name="cc_update_opened">Установщик открыт: подтвердите обновление в нём. Когда всё закончится, выберите «Готово», чтобы вернуться в Aerial со всеми сохранёнными настройками.</string>
-    <string name="cc_update_permission">Разрешите Aerial устанавливать приложения в открывшихся настройках, затем вернитесь и снова выберите «Скачать и установить».</string>
+    <string name="cc_update_opened">Установщик открыт: подтвердите обновление в нём. Когда всё закончится, выберите «Готово», чтобы вернуться в MiTV со всеми сохранёнными настройками.</string>
+    <string name="cc_update_permission">Разрешите MiTV устанавливать приложения в открывшихся настройках, затем вернитесь и снова выберите «Скачать и установить».</string>
     <string name="cc_update_storage_permission">Для сохранения обновления этому телевизору нужен доступ к хранилищу. Разрешите доступ к файлам в запросе, затем снова выберите «Скачать и установить».</string>
     <string name="cc_update_failed_download">Загрузка не завершилась (пробовали и сайт, и GitHub). Проверьте сеть и повторите попытку либо обновитесь командой ниже.</string>
     <string name="cc_update_failed_blocked">Этот телевизор не позволяет приложениям устанавливать другие приложения. Обновитесь командой ниже.</string>
-    <string name="cc_update_failed_signature">Aerial на этом телевизоре подписан иначе, чем официальный, поэтому обновить его поверх нельзя.</string>
+    <string name="cc_update_failed_signature">MiTV на этом телевизоре подписан иначе, чем официальный, поэтому обновить его поверх нельзя.</string>
     <string name="cc_update_failed_older">Более новой версии на сайте пока нет. Повторите попытку позже.</string>
-    <string name="cc_self_compile">Сделать Aerial плавнее</string>
+    <string name="cc_self_compile">Сделать MiTV плавнее</string>
     <string name="weather_clear">Ясно</string>
     <string name="weather_partly_cloudy">Переменная облачность</string>
     <string name="weather_cloudy">Облачно</string>
@@ -220,7 +220,7 @@
     <string name="ss_videos">Видео</string>
     <string name="ss_videos_hint">Добавьте MP4 или MOV со страницы на телефоне. Просмотр без сети; если видео недоступны, показываются фото.</string>
     <string name="ss_system">Системная</string>
-    <string name="ss_system_hint">Заставка самого телевизора, как задумал производитель (например, картины Xiaomi). Aerial свою не показывает.</string>
+    <string name="ss_system_hint">Заставка самого телевизора, как задумал производитель (например, картины Xiaomi). MiTV свою не показывает.</string>
     <string name="wp_videos_note">Ваши видео, отправленные с телефона: без звука, одно за другим. Движутся как аэросъёмка и останавливаются на текущем кадре.</string>
     <string name="wp_videos_rotate">Мои видео по очереди</string>
     <string name="wp_video_note">Ваше видео, отправленное с телефона: без звука, по кругу. Движется как аэросъёмка и останавливается на текущем кадре.</string>
@@ -235,7 +235,7 @@
 
     <!-- Kids and Elders mode (settings/Restricted) -->
     <string name="a11y_delete">Удалить</string>
-    <string name="cc_about">Об Aerial</string>
+    <string name="cc_about">Об MiTV</string>
     <string name="cc_about_update">Обновление</string>
     <string name="cc_about_latest">Последняя версия</string>
     <string name="cc_about_version">Версия %1$s</string>

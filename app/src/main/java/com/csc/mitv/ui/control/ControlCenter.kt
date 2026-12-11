@@ -120,6 +120,9 @@ import com.csc.mitv.update.Updates
 import com.csc.mitv.wallpaper.PhoneServer
 import java.time.LocalDateTime
 
+/** Where the update and setup QR codes send the phone: this build's own releases. */
+private const val UPDATES_PAGE = "https://github.com/chshch1/TV-Launcher/releases/latest"
+
 /**
  * tvOS Control Center: a glass panel that drops in from the top-right corner over a blurred Home.
  * Inputs open as a second page inside the same panel, the way tvOS shows audio routes.
@@ -383,9 +386,7 @@ private fun UpdatePage(vm: HomeViewModel, takeFocus: Boolean) {
     val canInstall = remember { Updates.canInstall(context) }
     var qr by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(Unit) {
-        val ip = PhoneServer.lanAddress(context)
-        val url = "https://aerial.qust.me/update/#v=${Updates.current}" + (ip?.let { "&tv=$it" } ?: "")
-        qr = withContext(Dispatchers.Default) { PhoneServer.qr(url).asImageBitmap() }
+        qr = withContext(Dispatchers.Default) { PhoneServer.qr(UPDATES_PAGE).asImageBitmap() }
     }
     Column {
         MenuRow(
@@ -533,9 +534,7 @@ private fun SetupPage(vm: HomeViewModel, takeFocus: Boolean, onOpen: (android.co
     val home = remember { SystemProbe.homeSettingsIntent(context) }
     var qr by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(Unit) {
-        val ip = PhoneServer.lanAddress(context)
-        val url = "https://aerial.qust.me/update/#setup=1&v=${Updates.current}" + (ip?.let { "&tv=$it" } ?: "")
-        qr = withContext(Dispatchers.Default) { PhoneServer.qr(url).asImageBitmap() }
+        qr = withContext(Dispatchers.Default) { PhoneServer.qr(UPDATES_PAGE).asImageBitmap() }
     }
     Column {
         MenuRow(Glyph.ChevronLeft, stringResource(R.string.cc_setup_title), focusRequester = first, onClick = { vm.overlay = Overlay.ControlCenter(CcPage.Main) })

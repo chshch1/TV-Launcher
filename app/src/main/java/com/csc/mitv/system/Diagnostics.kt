@@ -64,10 +64,10 @@ object Diagnostics {
 
     fun report(context: Context): String = buildString {
         val pm = context.packageManager
-        appendLine("### Aerial diagnostics")
+        appendLine("### MiTV diagnostics")
         appendLine()
         appendLine("```")
-        appendLine("Aerial      ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), package ${context.packageName}, installer ${installer(context) ?: "-"}")
+        appendLine("MiTV        ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), package ${context.packageName}, installer ${installer(context) ?: "-"}")
         appendLine("Device      ${Build.MANUFACTURER} / ${Build.BRAND} / ${Build.MODEL} (device ${Build.DEVICE}, product ${Build.PRODUCT}, hardware ${Build.HARDWARE}, board ${Build.BOARD})")
         appendLine("Android     ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})" + if (Build.VERSION.SDK_INT >= 23) ", patch ${Build.VERSION.SECURITY_PATCH}" else "")
         appendLine("Build       ${Build.DISPLAY}")
@@ -101,7 +101,7 @@ object Diagnostics {
             " location=${granted(context, Manifest.permission.ACCESS_FINE_LOCATION)}" +
             restrictedSettings(context))
         appendLine("ADB         adb_enabled=${global(context, Settings.Global.ADB_ENABLED)}")
-        appendLine("Screensaver enabled=${secure(context, "screensaver_enabled")} components=${secure(context, "screensaver_components")} Aerial's=${Wallpapers.screensaver}")
+        appendLine("Screensaver enabled=${secure(context, "screensaver_enabled")} components=${secure(context, "screensaver_components")} MiTV's=${Wallpapers.screensaver}")
         // TCL's "open at power-on", which install.sh sets and Aerial cannot write back itself (a
         // private system setting): whether an update left it, for a report like issue #1781's.
         val bootApp = system(context, "boot_app_componentname")
@@ -129,7 +129,7 @@ object Diagnostics {
         appendLine()
         appendLine("**Brightness**")
         appendLine("```")
-        appendLine("Aerial can set it: ${Brightness.level(context) != null}")
+        appendLine("MiTV can set it: ${Brightness.level(context) != null}")
         appendLine("  global picture_backlight=${global(context, "picture_backlight")} xiaomi_picture_backlight=${global(context, "xiaomi_picture_backlight")}  system screen_brightness=${system(context, Settings.System.SCREEN_BRIGHTNESS)} mode=${system(context, Settings.System.SCREEN_BRIGHTNESS_MODE)}")
         appendLine("```")
 

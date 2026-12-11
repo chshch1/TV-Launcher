@@ -49,8 +49,10 @@ import java.util.Locale
 object Updates {
     private const val TAG = "AerialUpdates"
     private const val PREFS = "updates"
-    private const val VERSION_URL = "https://aerial.qust.me/download/version.txt"
-    private const val NOTES_URL = "https://aerial.qust.me/download/notes.json"
+    /** The latest release on our own GitHub: the CI uploads version.txt and MiTV.apk with it. */
+    private const val LATEST = "https://github.com/chshch1/TV-Launcher/releases/latest/download"
+    private const val VERSION_URL = "$LATEST/version.txt"
+    private const val NOTES_URL = "$LATEST/notes.json"
 
     /**
      * A source that delivers less than [STALL_BYTES] in [STALL_MS] is given up for the next one
@@ -641,11 +643,8 @@ object Updates {
             if (Build.VERSION.SDK_INT < 24) file.setReadable(true, false)
             return verify(context, file)
         }
-        val name = "aerial-standard.apk"
-        val sources = listOf(
-            "https://aerial.qust.me/download/$name",
-            "https://github.com/pengchujin/aerial-tv/releases/latest/download/$name",
-        )
+        val name = "MiTV.apk"
+        val sources = listOf("$LATEST/$name")
         for (url in sources) {
             val ok = runCatching { download(url, file) }
                 .onFailure { Log.w(TAG, "could not download $url", it) }

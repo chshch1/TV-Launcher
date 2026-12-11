@@ -66,7 +66,7 @@
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
-        android:theme="@style/Theme.Aerial"
+        android:theme="@style/Theme.MiTV"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:hardwareAccelerated="true"

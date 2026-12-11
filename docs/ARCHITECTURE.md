@@ -99,13 +99,13 @@ NanoHTTPD 监听 8790 端口，路径前缀是 8 位随机令牌（每次打开�
 
 ## 升级（update/）
 
-- **检查**：主页 / 网络事件触发 3 小时一次，打开控制中心 10 分钟内不打；失败按 30 秒 / 2 分钟 / 10 分钟 / 30 分钟退避，离开桌面暂停计时，网络恢复可提前重试，所有入口共用在途请求去重。
+- **检查**：读 `releases/latest/download/version.txt`，主页 / 网络事件触发 3 小时一次，打开控制中心 10 分钟内不打；失败按 30 秒 / 2 分钟 / 10 分钟 / 30 分钟退避，离开桌面暂停计时，网络恢复可提前重试，所有入口共用在途请求去重。
 - **更新内容**：`ReleaseNotes` 解析官网 `notes.json`，列出这台电视版本之后每一版的中英条目，聚焦整块后上下键滚动。
-- **下载并安装**：先官网 `download/MiTV.apk`，失败用 GitHub `releases/latest/download`；校验包名、签名、versionCode 不对就不打开安装器。
+- **下载并安装**：从本仓库 `releases/latest/download/MiTV.apk` 取（CI 每个 tag 都挂一份固定名字的资产和 `version.txt`）；校验包名、签名、versionCode 不对就不打开安装器。
 - **安卓 9+ 走安装会话**：会话里除 APK 还写入 `.dm`（Baseline Profile），系统安装时即编译成 `speed-profile`；安卓 12 起 `USER_ACTION_NOT_REQUIRED` 免确认，失败逐级退回「只带 APK 的会话」→ `ACTION_VIEW`。安卓 8 及以下直接用 `ACTION_VIEW` + FileProvider，需要 `REQUEST_INSTALL_PACKAGES`。
 - **没编译时自己重装**（`SelfCompile`）：安卓 9+ 启动时读 odex 大小，小于 1 MB 且 APK 带 `.dm`、该版本还没试过，就用同一个会话把自己再装一遍（同版本覆盖，数据与授权保留），每版本只试一次。安卓 7–11 的另一条路是请求系统编译自己（`PackageCompile`，`compile -m speed-profile -f com.csc.mitv`）。
 - **旧系统 TLS**（Android 5–6）：版本检查与 APK 下载额外信任随包的 ISRG Root X1（`raw/isrg_root_x1.pem`），只作用于这两个连接。
-- **二维码**：升级页底部给二维码，参数放在 `#` 后面（浏览器不会发给服务器）。
+- **二维码**：升级页底部给二维码，指向本仓库的 releases 页，装不上或想手动下载时用。
 
 ## 诊断报告（system/Diagnostics.kt）
 

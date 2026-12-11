@@ -10,10 +10,10 @@
     <string name="cc_volume">Дыбыс деңгейі</string>
     <string name="cc_muted">Дыбыс өшірулі</string>
     <string name="cc_volume_external">Аудиожүйеде</string>
-    <string name="cc_home_default">Aerial — сіздің басты экраныңыз</string>
+    <string name="cc_home_default">MiTV — сіздің басты экраныңыз</string>
     <string name="cc_home_not_default">Әдепкі басты экран емес</string>
-    <string name="cc_setup_title">Aerial-ді басты экран жасаңыз</string>
-    <string name="cc_setup_body">Aerial тек APK-дан орнатылса, ол ашылады, бірақ «Басты бет» түймесі, қосу және күту режимінен шығу бұрынғы лаунчерге апара береді.</string>
+    <string name="cc_setup_title">MiTV-ді басты экран жасаңыз</string>
+    <string name="cc_setup_body">MiTV тек APK-дан орнатылса, ол ашылады, бірақ «Басты бет» түймесі, қосу және күту режимінен шығу бұрынғы лаунчерге апара береді.</string>
     <string name="cc_setup_home">Әдепкі басты экран қолданбасын таңдау</string>
     <string name="cc_setup_scan">Немесе бәрін компьютерден баптаңыз (ұсынылады)</string>
     <string name="cc_setup_scan_hint">Осы теледидарға арналған пәрмен мен жасанды интеллект агентіне арналған нұсқауды алу үшін телефонмен сканерлеңіз.</string>
@@ -133,7 +133,7 @@
     <string name="st_plate_none">Жоқ</string>
     <string name="st_sounds">Дыбыстар</string>
     <string name="st_sounds_hint">Фокус жылжығанда, таңдағанда және «Артқа» басқанда дыбыс шығады, Apple TV сияқты.</string>
-    <string name="st_sounds_tv_hint">Теледидардың өз түйме дыбыстары, мәзірлеріндегідей. Теледидар параметрлерінде өшірулі болса, дыбыс болмайды: онда Aerial таңдаңыз.</string>
+    <string name="st_sounds_tv_hint">Теледидардың өз түйме дыбыстары, мәзірлеріндегідей. Теледидар параметрлерінде өшірулі болса, дыбыс болмайды: онда MiTV таңдаңыз.</string>
     <string name="st_sounds_tv">ТД</string>
     <string name="st_on">Қосулы</string>
     <string name="st_off">Өшірулі</string>
@@ -158,11 +158,11 @@
     <string name="cc_inputs_list">Тізімде көрсету</string>
     <string name="cc_inputs_list_hint">Теледидарда жоқ немесе пайдаланбайтын көздерден белгіні алыңыз. Олар тізімнен және басты экраннан жоғалады.</string>
     <string name="cc_inputs_cec">Құрылғы қосылғанда ауысу</string>
-    <string name="cc_inputs_cec_hint">Консоль немесе приставка HDMI-CEC арқылы қосылғанда (One Touch Play), теледидар оның көзіне ауысады, өзінің басты экраны сияқты. Әр теледидар бұл туралы хабарламайды; Amlogic теледидарлары (көптеген Xiaomi) хабарлайды, ал Whaley теледидарларында бұл Aerial басты экраны ашық тұрғанда жұмыс істейді.</string>
+    <string name="cc_inputs_cec_hint">Консоль немесе приставка HDMI-CEC арқылы қосылғанда (One Touch Play), теледидар оның көзіне ауысады, өзінің басты экраны сияқты. Әр теледидар бұл туралы хабарламайды; Amlogic теледидарлары (көптеген Xiaomi) хабарлайды, ал Whaley теледидарларында бұл MiTV басты экраны ашық тұрғанда жұмыс істейді.</string>
     <string name="cc_inputs_pin">Басты экранда көрсету (кез келген саны)</string>
     <string name="cc_inputs_boot">Теледидар қосылғанда (біреу)</string>
-    <string name="cc_inputs_boot_none">Ештеңе, Aerial-де қалу</string>
-    <string name="cc_inputs_boot_hint">Теледидар қосылғанда немесе күту режимінен шыққанда осы көзге ауысу. «Басты бет» бәрібір Aerial-ге қайтарады.</string>
+    <string name="cc_inputs_boot_none">Ештеңе, MiTV-де қалу</string>
+    <string name="cc_inputs_boot_hint">Теледидар қосылғанда немесе күту режимінен шыққанда осы көзге ауысу. «Басты бет» бәрібір MiTV-ге қайтарады.</string>
     <string name="cc_inputs_pin_hint">Бекітілген көздер басты экранның басында тақтайшалар болып пайда болады; бірден ауысу үшін біреуін таңдаңыз. Жылжыту немесе алып тастау үшін тақтайшаны ұзақ басыңыз.</string>
     <string name="menu_unpin_source">Басты экраннан алып тастау</string>
     <string name="menu_source_device">Қосылған құрылғы</string>
@@ -176,23 +176,23 @@
     <string name="device_set_top_box">ТД қосымша қорабы</string>
     <string name="device_speaker">Саундбар</string>
     <string name="cc_update_available">Жаңа нұсқа: %s</string>
-    <string name="cc_update_title">Aerial %s</string>
+    <string name="cc_update_title">MiTV %s</string>
     <string name="cc_update_notes">%s нұсқасындағы жаңалықтар</string>
-    <string name="cc_update_current">Бұл теледидарда Aerial %s орнатылған.</string>
+    <string name="cc_update_current">Бұл теледидарда MiTV %s орнатылған.</string>
     <string name="cc_update_keeps">Қолданбаларыңыз, орналасуыңыз, түсқағазыңыз және параметрлеріңіз сол күйінде қалады.</string>
     <string name="cc_update_scan">Қалай жаңартуды көру үшін телефонмен сканерлеңіз (орнату пәрменін көшіру немесе оны жасанды интеллект агентіне беру).</string>
     <string name="cc_update_scan_else">Орната алмай жатсыз ба? Жаңартудың басқа тәсілдерін көру үшін телефонмен сканерлеңіз.</string>
     <string name="cc_update_install">Жүктеп алу және орнату</string>
     <string name="cc_update_waiting">Орнатуды күту…</string>
     <string name="cc_update_downloading">Жүктелуде… %d%%</string>
-    <string name="cc_update_opened">Орнатқыш ашылды: жаңартуды сонда растаңыз. Аяқталғанда, барлық параметрлер сақталған күйде Aerial-ге оралу үшін «Дайын» таңдаңыз.</string>
-    <string name="cc_update_permission">Жаңа ашылған параметрлерде Aerial-ге қолданбаларды орнатуға рұқсат беріңіз, содан кейін оралып, «Жүктеп алу және орнату» таңдаңыз.</string>
+    <string name="cc_update_opened">Орнатқыш ашылды: жаңартуды сонда растаңыз. Аяқталғанда, барлық параметрлер сақталған күйде MiTV-ге оралу үшін «Дайын» таңдаңыз.</string>
+    <string name="cc_update_permission">Жаңа ашылған параметрлерде MiTV-ге қолданбаларды орнатуға рұқсат беріңіз, содан кейін оралып, «Жүктеп алу және орнату» таңдаңыз.</string>
     <string name="cc_update_storage_permission">Жаңартуды сақтау үшін бұл теледидарға жадқа кіруге рұқсат қажет. Файлдарға кіру сұрауын мақұлдап, «Жүктеп алу және орнату» түймесін қайта таңдаңыз.</string>
     <string name="cc_update_failed_download">Жүктеу аяқталмады (сайт та, GitHub та байқалды). Желіні тексеріп, қайталап көріңіз немесе төмендегі пәрменмен жаңартыңыз.</string>
     <string name="cc_update_failed_blocked">Бұл теледидар қолданбаларға басқа қолданбаларды орнатуға рұқсат бермейді. Төмендегі пәрменмен жаңартыңыз.</string>
-    <string name="cc_update_failed_signature">Бұл теледидардағы Aerial ресми нұсқадан басқаша қол қойылған, сондықтан оның үстінен жаңартуға болмайды.</string>
+    <string name="cc_update_failed_signature">Бұл теледидардағы MiTV ресми нұсқадан басқаша қол қойылған, сондықтан оның үстінен жаңартуға болмайды.</string>
     <string name="cc_update_failed_older">Сайтта әзірге жаңа нұсқа жоқ. Кейінірек қайталап көріңіз.</string>
-    <string name="cc_self_compile">Aerial жұмысын тегістеу</string>
+    <string name="cc_self_compile">MiTV жұмысын тегістеу</string>
     <string name="weather_clear">Ашық</string>
     <string name="weather_partly_cloudy">Ауыспалы бұлтты</string>
     <string name="weather_cloudy">Бұлтты</string>
@@ -220,7 +220,7 @@
     <string name="ss_videos">Бейне</string>
     <string name="ss_videos_hint">Телефон бетінен MP4 немесе MOV қосыңыз. Интернетсіз ойнатылады; бейне болмаса, фотолар көрсетіледі.</string>
     <string name="ss_system">Жүйелік</string>
-    <string name="ss_system_hint">Теледидардың өз экран сақтағышы (мысалы, Xiaomi суреттері). Aerial өзінікін көрсетпейді.</string>
+    <string name="ss_system_hint">Теледидардың өз экран сақтағышы (мысалы, Xiaomi суреттері). MiTV өзінікін көрсетпейді.</string>
     <string name="wp_videos_note">Телефоннан жіберілген өз бейнелеріңіз: дыбыссыз, бірінен соң бірі. Аэрожиын сияқты қозғалады және ағымдағы кадрда тоқтайды.</string>
     <string name="wp_videos_rotate">Бейнелерім кезекпен</string>
     <string name="wp_video_note">Телефоннан жіберілген өз бейнеңіз: дыбыссыз, қайталанып ойнайды. Аэрожиын сияқты қозғалады және ағымдағы кадрда тоқтайды.</string>
@@ -235,7 +235,7 @@
 
     <!-- Kids and Elders mode (settings/Restricted) -->
     <string name="a11y_delete">Жою</string>
-    <string name="cc_about">Aerial туралы</string>
+    <string name="cc_about">MiTV туралы</string>
     <string name="cc_about_update">Жаңарту</string>
     <string name="cc_about_latest">Соңғы нұсқа</string>
     <string name="cc_about_version">Нұсқа %1$s</string>
