@@ -36,7 +36,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Restore release signing key from Secrets
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -44,6 +43,10 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            echo "No KEYSTORE_BASE64 secret; release APK will use the debug signing key."
+            exit 0
+          fi
           mkdir -p local
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > local/mitv-release.keystore
           chmod 600 local/mitv-release.keystore
@@ -63,7 +66,8 @@ jobs:
         run: |
           set -euo pipefail
           apk=app/build/outputs/apk/release/MiTV.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate DN'
+          sdk_root=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}
+          "$sdk_root/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate DN'
 
       - name: Prepare APK artifact
         run: |
