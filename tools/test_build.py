@@ -15,8 +15,7 @@ class BuildFailureTest(unittest.TestCase):
             (root/'tools').mkdir()
             script = root/'tools/install.sh'
             script.write_bytes(SCRIPT.read_bytes())
-            apk = ('lite/build/outputs/apk/release/lite-release.apk' if flavor == 'lite' else
-                   'app/build/outputs/apk/{0}/release/app-{0}-release.apk'.format(flavor))
+            apk = 'app/build/outputs/apk/{0}/release/app-{0}-release.apk'.format(flavor)
             artifact = root/apk
             artifact.parent.mkdir(parents=True)
             artifact.write_bytes(b'old artifact')
@@ -49,7 +48,7 @@ esac
                 file.chmod(0o755)
             env = dict(os.environ, PATH=str(root)+os.pathsep+os.environ['PATH'],
                        BUILD='1', APK_FILE='', TV='example.invalid', STAY_CONNECTED='1',
-                       JAVA_HOME=str(root), ANDROID_HOME=str(root), SDK='19' if flavor == 'lite' else '30',
+                       JAVA_HOME=str(root), ANDROID_HOME=str(root), SDK='30',
                        LOG=str(root/'calls'), ARTIFACT=str(artifact), INSTALLED=str(root/'installed'),
                        GRADLE_STATUS=str(status))
             # Regression must exercise normal bash, not caller-injected POSIX/errexit inheritance.
@@ -75,24 +74,15 @@ esac
                 self.assertEqual(artifact, b'old artifact')
 
     def test_successful_build_uses_new_artifact(self):
-        for flavor in ('standard', 'guard', 'lite'):
+        for flavor in ('standard', 'guard'):
             with self.subTest(flavor=flavor):
                 result, calls, artifact, installed = self.run_build(flavor, 0)
-                task = ':lite:assembleRelease' if flavor == 'lite' else 'assemble'+flavor.title()+'Release'
+                task = 'assemble'+flavor.title()+'Release'
                 self.assertIn('gradle -q --console=plain '+task, calls)
                 self.assertIn('adb install -r ', calls)
                 self.assertEqual(installed, b'new artifact')
                 self.assertEqual(artifact, b'new artifact')
                 self.assertIn('INSTALL_FAILED_INVALID_APK', result.stdout+result.stderr)
-
-    def test_lite_build_failure_keeps_existing_behavior(self):
-        result, calls, artifact, installed = self.run_build('lite', 42)
-        self.assertEqual(result.returncode, 42)
-        self.assertNotIn('adb install ', calls)
-        self.assertNotIn('adb push ', calls)
-        self.assertIsNone(installed)
-        self.assertEqual(artifact, b'old artifact')
-
 
 if __name__ == '__main__':
     unittest.main()

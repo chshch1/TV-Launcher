@@ -75,7 +75,7 @@ esac
                     (bindir / name).symlink_to(shutil.which(name))
             env = dict(os.environ, PATH=str(bindir) if no_unzip else str(bindir)+os.pathsep+os.environ['PATH'],
                        TV='example.invalid', TMPDIR=str(root), BUILD='0', APK_FILE='',
-                       STAY_CONNECTED='1', ANDROID_HOME=str(root), SDK='19' if flavor == 'lite' else '30',
+                       STAY_CONNECTED='1', ANDROID_HOME=str(root), SDK='30',
                        FIRST=first, SECOND=second, FIXTURES=str(root),
                        CALL_LOG=str(root/'adb.log'), CURL_LOG=str(root/'curl.log'),
                        INSTALLED=str(root/'installed'))
@@ -107,7 +107,7 @@ esac
         self.assertNotIn('unzip is required', got['result'].stderr)
 
     def test_valid_website_download_all_flavors(self):
-        for flavor in ('standard', 'guard', 'lite'):
+        for flavor in ('standard', 'guard'):
             with self.subTest(flavor=flavor):
                 got = self.run_download(flavor=flavor)
                 self.assertEqual(len(got['downloads']), 1)
@@ -115,7 +115,7 @@ esac
                 self.assertEqual(got['leftovers'], [])
 
     def test_bad_website_uses_valid_github_all_flavors(self):
-        for flavor in ('standard', 'guard', 'lite'):
+        for flavor in ('standard', 'guard'):
             for kind in ('truncated', 'crc', 'html', 'empty', 'network'):
                 with self.subTest(flavor=flavor, kind=kind):
                     got = self.run_download(kind, flavor=flavor)
@@ -125,7 +125,7 @@ esac
                     self.assertEqual(got['leftovers'], [])
 
     def test_both_bad_never_install_or_push_and_preserve_old_file(self):
-        for flavor in ('standard', 'guard', 'lite'):
+        for flavor in ('standard', 'guard'):
             for kind in ('truncated', 'crc', 'html', 'empty', 'network'):
                 with self.subTest(flavor=flavor, kind=kind):
                     got = self.run_download(kind, kind, flavor)

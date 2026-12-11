@@ -5,8 +5,6 @@
 #   TV=<tv-ip> tools/install.sh guard         # for firmwares that refuse to install a launcher
 #   KEEP_ADB=1 TV=<tv-ip> tools/install.sh    # also switch ADB back on whenever the TV turns it off
 #   TV=<tv-ip> tools/install.sh repair        # Home went back to the TV's launcher: restart Home Guard
-#   TV=<tv-ip> tools/install.sh lite          # Aerial Lite; chosen by itself on Android 4.0-4.4,
-#                                             # refused on 5.0+ (FORCE_LITE=1 to try it there)
 #
 # The APK comes from the latest release (aerial.qust.me's copy, else GitHub): needs adb, curl
 # and unzip to check the download (and python3 on TCL TVs).
@@ -35,7 +33,7 @@ cd "$(dirname "$0")/.."
 REPO=pengchujin/aerial-tv
 command -v adb >/dev/null || { echo "adb not found. macOS: brew install android-platform-tools; Linux: install android-tools / adb." >&2; exit 1; }
 FLAVOR="${1:-standard}"
-case "$FLAVOR" in standard|guard|repair|lite) ;; *) echo "flavor must be standard, guard or lite (or repair)" >&2; exit 1 ;; esac
+case "$FLAVOR" in standard|guard|repair) ;; *) echo "flavor must be standard or guard (or repair)" >&2; exit 1 ;; esac
 PKG=app.orchard.tv
 GUARD="$PKG/$PKG.guard.HomeGuardService"
 
@@ -187,12 +185,7 @@ download_apk() (
   return 1
 )
 
-# Android 4.0-4.4 cannot run the full app (Jetpack Compose needs Android 5.0). Aerial Lite is a
-# separate package that declares HOME and has no Home Guard, so the owner picks it once in
-# Android's home chooser (docs/LITE.md). Nothing else from the steps below applies.
-# Each build is refused on the other side of 5.0: Android rejects the full app below 5.0 by itself,
-# but nothing stops Lite (minSdk 14) on a newer TV, where it would add a second HOME candidate next
-# to Aerial and the stock launcher. FORCE_LITE=1 is for trying Lite on a new TV (docs/LITE.md).
+# Aerial needs Android 5.0 (Jetpack Compose); older TVs are refused here rather than failing at install.
 SDK=$(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')
 # Redmi Projector 4 / 5 Pro (model mt5873, Android 13): with Aerial as a default Home the TV hangs on
 # the boot animation, with no network and no ADB, until a factory reset (issue #684: 1.47 on, and
@@ -204,35 +197,9 @@ if [ "$FLAVOR" = standard ] && [ "$(adb shell getprop ro.product.model 2>/dev/nu
 fi
 OLD_ANDROID=0
 [ -n "$SDK" ] && [ "$SDK" -lt 21 ] 2>/dev/null && OLD_ANDROID=1
-if [ "$FLAVOR" = lite ] && [ "$OLD_ANDROID" = 0 ] && [ "${FORCE_LITE:-0}" != 1 ]; then
-  echo "This TV runs Android $(adb shell getprop ro.build.version.release | tr -d '\r'): Aerial Lite is only for Android 4.0-4.4. Run the command without \"lite\" to install Aerial." >&2
+if [ "$OLD_ANDROID" = 1 ]; then
+  echo "This TV runs Android $(adb shell getprop ro.build.version.release | tr -d '\r'), and Aerial needs 5.0 or newer." >&2
   exit 1
-fi
-if [ "$OLD_ANDROID" = 1 ] && [ -n "${1:-}" ] && [ "$FLAVOR" != lite ]; then
-  echo "This TV runs Android $(adb shell getprop ro.build.version.release | tr -d '\r'), and Aerial needs 5.0 or newer. Run the command without \"$FLAVOR\" to install Aerial Lite, the version for Android 4.0-4.4." >&2
-  exit 1
-fi
-if [ "$FLAVOR" = lite ] || [ "$OLD_ANDROID" = 1 ]; then
-  LITE=app.orchard.tv.lite
-  [ "$FLAVOR" = lite ] || echo "This TV runs Android $(adb shell getprop ro.build.version.release | tr -d '\r'): installing Aerial Lite, the version for Android 4.0-4.4 (first release, a beta)."
-  if [ -n "${APK_FILE:-}" ]; then APK=$APK_FILE
-  elif [ "${BUILD:-0}" = 1 ]; then ./gradlew -q --console=plain :lite:assembleRelease; APK=lite/build/outputs/apk/release/lite-release.apk
-  else
-    APK=$(download_apk lite)
-  fi
-  echo "Installing $APK"
-  OUT=$(adb install -r "$APK" 2>&1 | tr -d '\r') || true
-  echo "$OUT" | tail -n 2
-  echo "$OUT" | grep -q Success || { echo "Installing failed. Copy the APK to a USB drive and open it with the TV's file manager, or see https://aerial.qust.me/agent.md" >&2; exit 1; }
-  # Brightness on TVs that keep it in a secure or global setting (Xiaomi picture_backlight).
-  # Android 4.0 cannot grant it from the shell; the slider then opens the TV's picture settings.
-  adb shell pm grant "$LITE" android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true
-  adb shell am start -n "$LITE/.HomeActivity" >/dev/null 2>&1 || true
-  echo
-  echo "Aerial Lite is installed and open. Press Home on the remote; when Android asks which app to use,"
-  echo "choose Aerial Lite, then Always. If no question comes and the old launcher opens, the firmware"
-  echo "keeps Home for its own launcher: open Aerial Lite from the app list instead."
-  exit 0
 fi
 
 if [ "$FLAVOR" = repair ]; then

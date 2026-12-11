@@ -32,7 +32,7 @@ case "$*" in
   'shell settings get global aerial_boot_app_componentname') echo null ;;
   'shell settings get system boot_app_componentname') echo null ;;
   'shell getprop persist.vt.use_home_pkg') ;;
-  'shell pm path com.mitv.tvhome'|'shell pm path app.orchard.tv.lite') exit 1 ;;
+  'shell pm path com.mitv.tvhome') exit 1 ;;
   'shell cmd role remove-role-holder '*) exit "$CMD_STATUS" ;;
   'shell cmd package resolve-activity '*) echo org.example/.Home ;;
   'shell am broadcast '*|'shell pm revoke '*|'shell appops set '*|'shell am force-stop '*|\
