@@ -35,8 +35,35 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Restore release signing key from Secrets
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p local
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > local/mitv-release.keystore
+          chmod 600 local/mitv-release.keystore
+          alias_name=${KEY_ALIAS:-mitv}
+          cat > local/signing.properties <<EOF
+          storeFile=mitv-release.keystore
+          storePassword=$STORE_PASSWORD
+          keyAlias=$alias_name
+          keyPassword=$KEY_PASSWORD
+          EOF
+          chmod 600 local/signing.properties
+
       - name: Build release APK
         run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify APK signing certificate
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/MiTV.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate DN'
 
       - name: Prepare APK artifact
         run: |
