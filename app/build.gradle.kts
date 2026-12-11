@@ -11,11 +11,11 @@ plugins {
 }
 
 android {
-    namespace = "app.orchard.tv"
+    namespace = "com.csc.mitv"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.orchard.tv"
+        applicationId = "com.csc.mitv"
         // Android 5.0. Compose 1.10 and later need 6.0, so the Compose BOM below stays on 1.9.
         minSdk = 21
         targetSdk = 34
@@ -159,6 +159,17 @@ abstract class DexMetadataAssets : DefaultTask() {
                 zip.write(manifest.toByteArray())
                 zip.closeEntry()
             }
+        }
+    }
+}
+
+// The APK is named MiTV.apk (MiTV-guard.apk for the guard build, which has no HOME filter).
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            (output as com.android.build.api.variant.impl.VariantOutputImpl).outputFileName.set(
+                if (variant.flavorName == "guard") "MiTV-guard.apk" else "MiTV.apk"
+            )
         }
     }
 }

@@ -45,7 +45,7 @@ curl -fsSL https://aerial.qust.me/tools/selftest.sh | TV=<IP> bash
 所有开关都通过 Aerial 的 ADB 接口设置（只有 ADB shell 能发，电视上的其他 App 发不了）：
 
 ```
-adb shell am broadcast -a app.orchard.tv.CONFIG -n app.orchard.tv/.guard.ConfigReceiver <参数>
+adb shell am broadcast -a com.csc.mitv.CONFIG -n com.csc.mitv/.guard.ConfigReceiver <参数>
 ```
 
 下文把它简写为 `CONFIG <参数>`。
@@ -61,7 +61,7 @@ adb shell am broadcast -a app.orchard.tv.CONFIG -n app.orchard.tv/.guard.ConfigR
 | `"xiaomiSources": {"6": 23}` | 小米电视：HW6 用播放器的信号源编号 23 打开（HDMI 一般在 19–32 之间） |
 | `"ignoresPictureBacklight": true` | 电视有 `picture_backlight` 设置但不跟着变（亮度条没反应的小米），改用电视自己的亮度条 |
 | `"ignoresScreenBrightness": true` | 电视没有 `picture_backlight`，系统的 `screen_brightness` 写得进去但画面不变（海信 VIDAA 等），亮度一行改为打开电视自己的图像设置 |
-| `"filterHomeAlways": true` | 固件的主页键会强停前台的 App（每按一次闪一下黑或原桌面，红米投影仪 mt5873 #684）：守护在屏幕亮着时一直拦主页键。代价：按住音量只走一格。只在户主同意这个取舍时加。先 `adb shell "ps -A | grep app.orchard.tv"` 确认按主页键那一刻 Aerial 的进程还活着：进程被固件杀了（酷开 7S72_A4 的 SkyLowMem，#1845），这项没用 |
+| `"filterHomeAlways": true` | 固件的主页键会强停前台的 App（每按一次闪一下黑或原桌面，红米投影仪 mt5873 #684）：守护在屏幕亮着时一直拦主页键。代价：按住音量只走一格。只在户主同意这个取舍时加。先 `adb shell "ps -A | grep com.csc.mitv"` 确认按主页键那一刻 Aerial 的进程还活着：进程被固件杀了（酷开 7S72_A4 的 SkyLowMem，#1845），这项没用 |
 | `"neverFilterKeys": true` | 按一次方向键跳好几格、连系统设置的列表也跳（乐视安卓 6，#115）：守护完全不过滤按键。代价：按主页键先闪一下原桌面，有的电视回 Aerial 要等 5 秒。只在户主同意这个取舍时加 |
 
 步骤：
@@ -70,16 +70,16 @@ adb shell am broadcast -a app.orchard.tv.CONFIG -n app.orchard.tv/.guard.ConfigR
 2. 逐个打开：`CONFIG --es open_source '<id>'`，请用户看电视切到了机身上的哪个口（或者没有画面），记下来。然后 `adb shell input keyevent KEYCODE_HOME` 回到 Aerial。
 3. 写入修正。JSON 里有引号和空格，要把整条命令放进一对双引号，JSON 用单引号括起来、里面的双引号写成 `\"`（macOS / Linux 的终端，Windows 用 Git Bash），否则电视那边的 shell 会吃掉引号：
    ```
-   adb shell "am broadcast -a app.orchard.tv.CONFIG -n app.orchard.tv/.guard.ConfigReceiver --es device_profile '{\"hidden\":[8],\"labels\":{\"6\":\"HDMI 1\"},\"xiaomiSources\":{\"6\":23,\"5\":24}}'"
+   adb shell "am broadcast -a com.csc.mitv.CONFIG -n com.csc.mitv/.guard.ConfigReceiver --es device_profile '{\"hidden\":[8],\"labels\":{\"6\":\"HDMI 1\"},\"xiaomiSources\":{\"6\":23,\"5\":24}}'"
    ```
    输出里的 `device_profile=...` 是保存下来的内容，要和你写的一致。这段 JSON 会**整段替换**这台电视的修正，所以要在当前值（诊断报告「Device profile」一节）的基础上改。写错了不会保存，输出会说 `not valid JSON`。
 4. 重复第 2 步确认每个口都对。小米换编号时，一次只改一个口，从 23 开始往上试。
-5. 都对了以后，`adb shell dumpsys activity app.orchard.tv/.MainActivity report` 末尾的 **Device profile** 一节就是要交给作者的修正（来源显示为 `ThisTv`）。
+5. 都对了以后，`adb shell dumpsys activity com.csc.mitv/.MainActivity report` 末尾的 **Device profile** 一节就是要交给作者的修正（来源显示为 `ThisTv`）。
 6. 想撤销：`CONFIG --es device_profile default`，回到 Aerial 内置的修正。
 
 ### 按主页键回不到 Aerial（`home_on_aerial` / `home_from_app` 失败）
 
-1. 自检里 `guard` 也失败：守护没有运行。运行 `curl -fsSL https://aerial.qust.me/install.sh | TV=<IP> bash -s repair`，或者 `adb shell am force-stop app.orchard.tv`，等 3 秒，再 `adb shell am start -W -n app.orchard.tv/.MainActivity`，然后重新自检。
+1. 自检里 `guard` 也失败：守护没有运行。运行 `curl -fsSL https://aerial.qust.me/install.sh | TV=<IP> bash -s repair`，或者 `adb shell am force-stop com.csc.mitv`，等 3 秒，再 `adb shell am start -W -n com.csc.mitv/.MainActivity`，然后重新自检。
 2. `home_from_app` 通过但要 5 秒左右：正常。`input keyevent` 模拟的主页键由 Android 自己处理，之后 5 秒内不许后台 App 打开界面；遥控器的主页键由守护直接接住，没有这个等待。
 3. `guard` 通过、`home_from_app` 失败：请用户用实体遥控器按一次主页键，8 秒后运行 `adb shell "dumpsys window | grep mCurrentFocus"`。`input keyevent` 不经过守护的按键过滤，少数电视上结果和遥控器不同，以遥控器为准。
 4. 遥控器也回不来：记下 `report.sh` 输出的「Home」和「Bound services」两节，以及按键后 `adb logcat -d -t 300 | grep -E "AerialGuard|ActivityTaskManager|ActivityManager"` 的输出，交给作者。

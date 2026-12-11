@@ -15,7 +15,8 @@ class BuildFailureTest(unittest.TestCase):
             (root/'tools').mkdir()
             script = root/'tools/install.sh'
             script.write_bytes(SCRIPT.read_bytes())
-            apk = 'app/build/outputs/apk/{0}/release/app-{0}-release.apk'.format(flavor)
+            apk = ('app/build/outputs/apk/{0}/release/MiTV-guard.apk' if flavor == 'guard'
+                   else 'app/build/outputs/apk/{0}/release/MiTV.apk').format(flavor)
             artifact = root/apk
             artifact.parent.mkdir(parents=True)
             artifact.write_bytes(b'old artifact')
@@ -31,7 +32,7 @@ case "$*" in
   connect*) echo connected ;;
   get-state) echo device ;;
   'shell getprop ro.build.version.sdk') echo "$SDK" ;;
-  'shell dumpsys package app.orchard.tv') echo versionCode=1 ;;
+  'shell dumpsys package com.csc.mitv') echo versionCode=1 ;;
   install*)
     cp "$3" "$INSTALLED"
     # Deliberately stop after observing bytes, without pretending a TV was installed.

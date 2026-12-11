@@ -34,7 +34,7 @@ REPO=pengchujin/aerial-tv
 command -v adb >/dev/null || { echo "adb not found. macOS: brew install android-platform-tools; Linux: install android-tools / adb." >&2; exit 1; }
 FLAVOR="${1:-standard}"
 case "$FLAVOR" in standard|guard|repair) ;; *) echo "flavor must be standard or guard (or repair)" >&2; exit 1 ;; esac
-PKG=app.orchard.tv
+PKG=com.csc.mitv
 GUARD="$PKG/$PKG.guard.HomeGuardService"
 
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
@@ -110,7 +110,7 @@ fi
 # MiTV-MFTP0 (Android 9) kept the entry while system_server still pointed at the old APK directory
 # and never bound it (issue #72).
 # Some firmwares show the class name where the label goes (Xiaomi MiTV-ASTP0, Android 9, issue #183).
-guard_bound() { adb shell dumpsys accessibility 2>/dev/null | grep -q -E "label=(Aerial|app\.orchard\.tv)"; }
+guard_bound() { adb shell dumpsys accessibility 2>/dev/null | grep -q -E "label=(Aerial|小米桌面|com\.csc\.mitv)"; }
 
 wait_guard() {
   for _ in $(seq 1 "$1"); do sleep 1; guard_bound && return 0; done
@@ -220,7 +220,8 @@ build() {
     local task="assemble$(tr '[:lower:]' '[:upper:]' <<< "${flavor:0:1}")${flavor:1}Release"
     # build runs in a command substitution, where bash may clear errexit.
     ./gradlew -q --console=plain "$task" || return $?
-    echo "app/build/outputs/apk/$flavor/release/app-$flavor-release.apk"
+    case "$flavor" in guard) echo "app/build/outputs/apk/$flavor/release/MiTV-guard.apk" ;;
+                   *) echo "app/build/outputs/apk/$flavor/release/MiTV.apk" ;; esac
   else
     download_apk "$flavor"
   fi

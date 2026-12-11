@@ -25,12 +25,12 @@
     $('#manualcmd').textContent =
 `adb connect ${ip}:5555
 adb install -r aerial-standard.apk
-adb shell pm grant app.orchard.tv android.permission.WRITE_SECURE_SETTINGS
-adb shell cmd notification allow_listener app.orchard.tv/app.orchard.tv.guard.RevivalListener
-adb shell appops set app.orchard.tv SYSTEM_ALERT_WINDOW allow
-adb shell appops set app.orchard.tv APP_AUTO_START allow   # ${T.tclOnly}
-adb shell appops set app.orchard.tv AUTO_START allow   # ${T.tclOnly}
-adb shell am start -n app.orchard.tv/.MainActivity`;
+adb shell pm grant com.csc.mitv android.permission.WRITE_SECURE_SETTINGS
+adb shell cmd notification allow_listener com.csc.mitv/com.csc.mitv.guard.RevivalListener
+adb shell appops set com.csc.mitv SYSTEM_ALERT_WINDOW allow
+adb shell appops set com.csc.mitv APP_AUTO_START allow   # ${T.tclOnly}
+adb shell appops set com.csc.mitv AUTO_START allow   # ${T.tclOnly}
+adb shell am start -n com.csc.mitv/.MainActivity`;
     $('#adaptprompt').textContent = T.adapt(ip, SITE + T.adaptGuide);
   }
 
