@@ -34,7 +34,6 @@ import com.csc.mitv.system.SourceKind
 import com.csc.mitv.system.SystemProbe
 import com.csc.mitv.system.TvSource
 import com.csc.mitv.system.VolumeStatus
-import com.csc.mitv.ui.home.PinMode
 import com.csc.mitv.ui.home.ScreensaverSkips
 import com.csc.mitv.ui.home.TileFaces
 import com.csc.mitv.ui.theme.Glyph
@@ -65,7 +64,6 @@ sealed interface Overlay {
     data class Folder(val id: String) : Overlay
     data object HiddenApps : Overlay
     data class Wallpaper(val focus: WallpaperFocus = WallpaperFocus.Default) : Overlay
-    data class Pin(val mode: PinMode, val onDone: () -> Unit) : Overlay
 }
 
 enum class CcPage { Main, Inputs, InputSettings, Update, Setup }
@@ -585,17 +583,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         volume = SystemProbe.volume(context)
     }
 
-    /** Runs [action] at once, or after the parental PIN when one is set (issue #10). */
     /** On a locked Home, says so (where it is unlocked) and returns true: the caller opens no menu. */
     fun noteHomeLocked(): Boolean {
         if (!AerialSettings.homeLocked) return false
         notify(context.getString(R.string.home_locked_notice), Glyph.Shield)
         return true
-    }
-
-    fun whenUnlocked(action: () -> Unit) {
-        if (!AerialSettings.locked) action()
-        else overlay = Overlay.Pin(PinMode.Unlock) { overlay = Overlay.None; action() }
     }
 
     fun hide(key: String) {
@@ -636,7 +628,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun onHomePressed(resetFocus: Boolean = true) {
         screensaverVisible = false
-        AerialSettings.relock()
         overlay = Overlay.None
         movingKey = null
         movingInFolder = null

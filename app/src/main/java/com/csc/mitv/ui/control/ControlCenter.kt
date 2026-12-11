@@ -298,21 +298,17 @@ private fun MainPage(
                 focusRequester = networkFocus,
                 modifier = Modifier.onFocusChanged { if (it.isFocused) cameFrom = networkFocus },
             ) {
-                vm.whenUnlocked {
-                    val pages = SystemProbe.networkSettingsIntents(context, ethernet = vm.network.kind == NetKind.Ethernet)
-                    LaunchFallback.arm(pages.drop(1))
-                    onOpen(pages.first())
-                }
+                val pages = SystemProbe.networkSettingsIntents(context, ethernet = vm.network.kind == NetKind.Ethernet)
+                LaunchFallback.arm(pages.drop(1))
+                onOpen(pages.first())
             }
             RoundButton(
                 Glyph.Gear, stringResource(R.string.cc_settings),
                 focusRequester = settingsFocus,
                 modifier = Modifier.onFocusChanged { if (it.isFocused) cameFrom = settingsFocus },
             ) {
-                vm.whenUnlocked {
                     LaunchFallback.arm(SystemProbe.settingsFallbacks(context))
-                    onOpen(SystemProbe.settingsIntent(context))
-                }
+                onOpen(SystemProbe.settingsIntent(context))
             }
         }
 
@@ -544,7 +540,7 @@ private fun SetupPage(vm: HomeViewModel, takeFocus: Boolean, onOpen: (android.co
     Column {
         MenuRow(Glyph.ChevronLeft, stringResource(R.string.cc_setup_title), focusRequester = first, onClick = { vm.overlay = Overlay.ControlCenter(CcPage.Main) })
         BasicText(stringResource(R.string.cc_setup_body), style = Type.Caption, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
-        home?.let { MenuRow(Glyph.Check, stringResource(R.string.cc_setup_home), onClick = { vm.whenUnlocked { onOpen(it) } }, trailing = "›") }
+        home?.let { MenuRow(Glyph.Check, stringResource(R.string.cc_setup_home), onClick = {  onOpen(it)  }, trailing = "›") }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
             Box(Modifier.size(104.dp).smoothBackground(Color.White, 12.dp).padding(8.dp)) {
                 qr?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.None, modifier = Modifier.fillMaxSize()) }

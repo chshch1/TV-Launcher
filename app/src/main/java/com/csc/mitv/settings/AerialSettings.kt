@@ -6,11 +6,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import android.os.SystemClock
 import android.provider.Settings
 import com.csc.mitv.apps.IconLibrary
 import com.csc.mitv.system.DeviceClass
-import java.security.MessageDigest
 
 /**
  * How the focused app shows itself, named after tvOS's Accessibility > Increase Contrast > Focus Style.
@@ -141,7 +139,6 @@ object AerialSettings {
     /**
      * Home's apps stay where they are: holding OK or Menu on one opens no menu, so nothing gets
      * moved, hidden, put in a folder or uninstalled by a stray press (issues #717 #1013 #1106).
-     * Unlocking asks for the parental PIN when one is set.
      */
     var homeLocked by mutableStateOf(false); private set
 
@@ -192,22 +189,6 @@ object AerialSettings {
     var backStartsScreensaver by mutableStateOf(true); private set
 
     /**
-     * Parental PIN (issue #10): asked before TV settings open and before hidden apps come back.
-     * Kept as a SHA-256 hash. One right entry holds for a while, until Home is pressed, Aerial
-     * leaves the screen or the screensaver starts.
-     */
-    var pinSet by mutableStateOf(false); private set
-
-    /**
-     * The PIN is four presses of the arrow keys rather than four digits: quicker on a remote with
-     * no number keys, and a child watching sees nothing on screen to copy (issue #368).
-     */
-    var pinArrows by mutableStateOf(false); private set
-    private var pinHash: String? = null
-    private var unlockedUntil = 0L
-    private const val UNLOCK_MS = 10 * 60 * 1000L
-
-    /**
      * Minutes of no input on Home before Aerial's screensaver starts (issue #66). The firmware's own
      * screensaver still caps it: Aerial starts just ahead of that one, see MainActivity.
      * [NEVER] starts none, and switches off the system's while that is Aerial's (issue #333).
@@ -241,9 +222,6 @@ object AerialSettings {
         cecSwitch = prefs.getBoolean("cec_switch", false)
         bootSource = prefs.getString("boot_source", null)
         bootApp = prefs.getString("boot_app", null)
-        pinHash = prefs.getString("pin_hash", null)
-        pinSet = pinHash != null
-        pinArrows = prefs.getBoolean("pin_arrows", false)
         oneRowHome = prefs.getBoolean("one_row_home", true)
         peekNextRow = prefs.getBoolean("peek_next_row", true)
         chosenColumns = prefs.getInt("home_columns", DEFAULT_HOME_COLUMNS).takeIf { it in HOME_COLUMNS } ?: DEFAULT_HOME_COLUMNS
@@ -284,33 +262,6 @@ object AerialSettings {
 
     /** Something opens when the TV is switched on. */
     val hasBootTarget: Boolean get() = bootSource != null || bootApp != null
-
-    val locked: Boolean get() = pinSet && SystemClock.elapsedRealtime() > unlockedUntil
-
-    fun unlock(pin: String): Boolean {
-        if (hash(pin) != pinHash) return false
-        unlockedUntil = SystemClock.elapsedRealtime() + UNLOCK_MS
-        return true
-    }
-
-    fun relock() { unlockedUntil = 0L }
-
-    /** Whether [pin] is the PIN, without unlocking anything: for leaving Kids mode and its time limits. */
-    fun pinMatches(pin: String): Boolean = pinHash != null && hash(pin) == pinHash
-
-    /** Sets the PIN, digits or [arrows] (U, D, L, R), or turns it off with null. */
-    fun choosePin(pin: String?, arrows: Boolean = false) {
-        pinHash = pin?.let(::hash)
-        pinSet = pinHash != null
-        pinArrows = pin != null && arrows
-        // Locked from the start: a parent who sets the PIN and hands the remote over expects it
-        // to hold at once, not after the next Home press (issue #718).
-        unlockedUntil = 0L
-        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString("pin_hash", pinHash); putBoolean("pin_arrows", pinArrows) }
-    }
-
-    private fun hash(pin: String): String =
-        MessageDigest.getInstance("SHA-256").digest("aerial:$pin".toByteArray()).joinToString("") { "%02x".format(it) }
 
     fun chooseOneRowHome(on: Boolean) {
         oneRowHome = on

@@ -524,10 +524,8 @@ fun HomeScreen(
                         // The remote's gear key reaches Home where no firmware answers it: a stock
                         // Android TV launcher opens the settings on it, and with Aerial as Home it did
                         // nothing (Riviera RLED-GLT32TPQ10, MediaTek, Android 14, issue #1190).
-                        vm.whenUnlocked {
-                            LaunchFallback.arm(SystemProbe.settingsFallbacks(appContext))
-                            onOpen(SystemProbe.settingsIntent(appContext))
-                        }
+                        LaunchFallback.arm(SystemProbe.settingsFallbacks(appContext))
+                        onOpen(SystemProbe.settingsIntent(appContext))
                         true
                     }
                     NativeKeyEvent.KEYCODE_TV_INPUT -> {
@@ -1067,31 +1065,14 @@ fun HomeScreen(
             warm = sheetWarm,
             onDismiss = { vm.overlay = Overlay.ControlCenter(CcPage.Main, focus = ControlCenterFocus.Personalize) },
             hiddenCount = vm.hiddenApps.size,
-            onHiddenApps = { vm.whenUnlocked { vm.overlay = Overlay.HiddenApps } },
-            // Locking needs nothing; unlocking, the PIN where one is set.
-            onHomeLock = { on ->
-                if (on == AerialSettings.homeLocked) Unit
-                else if (on) AerialSettings.chooseHomeLocked(true)
-                else vm.whenUnlocked { AerialSettings.chooseHomeLocked(false); vm.overlay = Overlay.Wallpaper() }
-            },
+            onHiddenApps = { vm.overlay = Overlay.HiddenApps },
+            onHomeLock = { on -> AerialSettings.chooseHomeLocked(on) },
             homeStatus = vm.homeStatus,
             onUpdate = { vm.overlay = Overlay.ControlCenter(CcPage.Update) },
             onStartScreensaver = {
                 vm.overlay = Overlay.None
                 onStartScreensaver()
             },
-            onPin = { on ->
-                if (on) vm.overlay = Overlay.Pin(PinMode.Create) { vm.overlay = Overlay.Wallpaper() }
-                else vm.whenUnlocked { AerialSettings.choosePin(null); vm.overlay = Overlay.Wallpaper() }
-            },
-        )
-
-        val pin = overlay as? Overlay.Pin
-        PinPad(
-            visible = pin != null,
-            mode = pin?.mode,
-            onDone = { pin?.onDone?.invoke() },
-            onCancel = { vm.overlay = Overlay.None },
         )
 
         NoticeBanner(vm.notice, Modifier.align(Alignment.TopCenter).padding(top = 24.dp), vm.noticeGlyph)

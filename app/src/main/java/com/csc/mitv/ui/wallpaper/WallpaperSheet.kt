@@ -121,7 +121,6 @@ fun WallpaperSheet(
     onHiddenApps: () -> Unit,
     onHomeLock: (on: Boolean) -> Unit,
     onStartScreensaver: () -> Unit,
-    onPin: (on: Boolean) -> Unit,
     /** Whether Aerial is the home screen or guarded, for the About group. */
     homeStatus: HomeStatus,
     /** Control Center's update page, for a new version. */
@@ -186,7 +185,7 @@ fun WallpaperSheet(
             val scroll = rememberScrollState()
             val scope = rememberCoroutineScope()
             // How Home looks, in the order you see it: the picture behind everything, how Home
-            // is laid out over it, what replaces it when idle, then the weather and the PIN.
+            // is laid out over it, what replaces it when idle, then the weather, then About.
             // Settings sit in tvOS-style grouped rows; each group's note follows the focused row.
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(scroll).latestBringIntoView(scroll)) {
                 BasicText(stringResource(R.string.wp_title), style = Type.LargeTitle)
@@ -379,15 +378,6 @@ fun WallpaperSheet(
                     SettingRow(R.string.wp_weather_city, null, note, first = true) { WeatherValue() }
                 }
 
-                // One row says what it is; a title over it would only repeat it.
-                Spacer(Modifier.height(10.dp))
-                Group(stringResource(R.string.st_pin_hint)) { note ->
-                    SettingRow(R.string.st_pin, null, note, first = true) {
-                        // No scroll of its own here: About sits below now, and a scroll to the
-                        // bottom after the focus's own made the sheet jump on every Up (#1606).
-                        PinChoice(onPin)
-                    }
-                }
                 // About Aerial, last (issue #1606): Control Center shows only a new version.
                 Spacer(Modifier.height(22.dp))
                 SectionTitle(R.string.cc_about)
@@ -679,21 +669,6 @@ private fun <T> Choices(
                     rowStart = index == 0,
                     rowEnd = index == options.lastIndex,
                 ) { choose(value) }
-            }
-        }
-    }
-}
-
-/** Parental PIN on or off; either way goes through the PIN pad (issue #10). */
-@Composable
-private fun PinChoice(onPin: (on: Boolean) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(false to R.string.st_pin_off, true to R.string.st_pin_on).forEachIndexed { index, (on, label) ->
-            Chip(
-                stringResource(label), on = AerialSettings.pinSet == on,
-                rowStart = index == 0, rowEnd = index == 1,
-            ) {
-                if (AerialSettings.pinSet != on) onPin(on)
             }
         }
     }

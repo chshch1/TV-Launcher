@@ -152,7 +152,7 @@ class MainActivity : ComponentActivity() {
      * Started at power-on before the user is unlocked. Home is direct-boot aware so that it, not the
      * firmware's launcher, is what shows then (TCL MT5879 showed its own launcher for a few
      * seconds, PR #334). Until unlock nothing in credential storage can be read (settings, the
-     * PIN, photos, the app list), so it shows only the picture Wallpapers keeps for this and
+     * photos, the app list), so it shows only the picture Wallpapers keeps for this and
      * starts for real when the user is unlocked.
      */
     private var locked = false
@@ -724,7 +724,6 @@ class MainActivity : ComponentActivity() {
      * With "System" chosen nothing of ours starts on the timer, and Back starts the firmware's own.
      */
     private fun startScreensaver(asked: Boolean) {
-        AerialSettings.relock()
         if (Wallpapers.screensaver == ScreensaverMode.System) {
             if (asked && !SystemScreensaver.startFirmware(this)) DiagLog.i("no system screensaver to start")
             return
@@ -1072,8 +1071,6 @@ class MainActivity : ComponentActivity() {
         if (locked) return
         DiagLog.i("onStop")
         SelfCompile.onHomeStopped()
-        // An app, the screensaver or standby in front: the PIN is asked again, as in Lite (#718).
-        AerialSettings.relock()
         unregisterReceiver(packageReceiver)
         unregisterReceiver(volumeReceiver)
         unregisterReceiver(dayReceiver)
@@ -1082,11 +1079,6 @@ class MainActivity : ComponentActivity() {
 
     /** Opens an app, growing it out of its tile. */
     private fun launch(app: AppEntry, bounds: Rect?) {
-        // The TV's settings app behind the parental PIN as well, not only Control Center's button.
-        if (AerialSettings.locked && SystemProbe.isSettingsApp(this, app.packageName)) {
-            vm.whenUnlocked { launch(app, bounds) }
-            return
-        }
         openedAppSinceHome = true
         val options = bounds?.asFocusedTile()?.let {
             ActivityOptions.makeScaleUpAnimation(

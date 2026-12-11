@@ -223,7 +223,7 @@ object SystemProbe {
 
     // ---- Settings entries ----
 
-    /** Whether [pkg] is the TV's settings app (behind the parental PIN when one is set). */
+    /** Whether [pkg] is the TV's settings app. */
     fun isSettingsApp(context: Context, pkg: String): Boolean =
         pkg in SETTINGS_PACKAGES ||
             context.packageManager.resolveActivity(Intent(Settings.ACTION_SETTINGS), 0)?.activityInfo?.packageName == pkg

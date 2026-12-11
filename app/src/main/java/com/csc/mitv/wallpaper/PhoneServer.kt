@@ -18,7 +18,6 @@ import com.csc.mitv.apps.SourceDevice
 import com.csc.mitv.apps.SourceLooks
 import com.csc.mitv.apps.TileArtFactory
 import com.csc.mitv.settings.AerialSettings
-import android.os.SystemClock
 import com.csc.mitv.system.Diagnostics
 import com.csc.mitv.system.currentNetwork
 import com.csc.mitv.settings.FocusStyle
@@ -294,15 +293,12 @@ class PhoneServer private constructor(private val context: Context, private val 
             .apply { e.folder?.let { put("id", it.id) }; e.source?.let { put("port", it.label) } }
         val folders = JSONObject()
         AppCatalog.folderApps.forEach { (id, apps) -> folders.put(id, JSONArray().apply { apps.forEach { put(tile(it)) } }) }
-        // With the parental PIN on, hidden apps stay hidden from here: on the TV, seeing them takes the PIN.
-        val locked = AerialSettings.locked
         return JSONObject()
             .put("home", JSONArray().apply { AppCatalog.home.forEach { put(tile(it)) } })
             .put("folders", folders)
-            .put("hidden", JSONArray().apply { if (!locked) AppCatalog.hiddenApps.forEach { put(tile(it)) } })
+            .put("hidden", JSONArray().apply { AppCatalog.hiddenApps.forEach { put(tile(it)) } })
             .put("hiddenCount", AppCatalog.hiddenApps.size)
             .put("columns", AerialSettings.homeColumns)
-            .put("locked", locked)
             .put("ready", AppCatalog.layout != null)
     }
 
@@ -321,7 +317,7 @@ class PhoneServer private constructor(private val context: Context, private val 
             "move" -> if (key in known && target in known) ({ ops.move(key, target) }) else null
             "movein" -> if (key in known && target in known) ({ ops.moveInFolder(key, target) }) else null
             "hide" -> if (key in known) ({ ops.hide(key) }) else null
-            "unhide" -> if (key in known && !AerialSettings.locked) ({ ops.unhide(key) }) else null
+            "unhide" -> if (key in known) ({ ops.unhide(key) }) else null
             "folder" -> if (key in known && !key.startsWith(FOLDER_KEY_PREFIX)) ({ ops.toFolder(key, folder.ifEmpty { null }) }) else null
             "unfolder" -> if (key in known) ({ ops.outOfFolder(key) }) else null
             "ungroup" -> if (folder in AppCatalog.folderApps) ({ ops.ungroup(folder) }) else null
@@ -482,21 +478,6 @@ class PhoneServer private constructor(private val context: Context, private val 
     private fun <T> onMain(block: () -> T): T = runBlocking(Dispatchers.Main) {
         kotlinx.coroutines.withTimeout(MAIN_TIMEOUT_MS) { block() }
     }
-
-    /**
-     * The parental PIN, from the phone. Five wrong in a row and none is taken for a minute, so that
-     * the 10 000 four-digit PINs cannot be tried from a phone in a few minutes.
-     */
-    @Synchronized
-    private fun pinOk(pin: String?): Boolean {
-        val now = SystemClock.elapsedRealtime()
-        if (pin.isNullOrEmpty() || now < pinRestUntil) return false
-        if (AerialSettings.pinMatches(pin)) { pinMisses = 0; return true }
-        if (++pinMisses >= 5) { pinMisses = 0; pinRestUntil = now + 60_000L }
-        return false
-    }
-    private var pinMisses = 0
-    private var pinRestUntil = 0L
 
     private fun json(o: JSONObject) = newFixedLengthResponse(Response.Status.OK, "application/json; charset=utf-8", o.toString())
 

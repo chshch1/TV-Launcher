@@ -528,7 +528,7 @@ object Wallpapers {
     /**
      * Before the user is unlocked at power-on, Home can read only device-protected storage, so the
      * baked picture is copied there and MainActivity shows it until the rest can be read. Only
-     * that picture: settings, the parental PIN, photos and icons stay in credential storage. Not
+     * that picture: settings, photos and icons stay in credential storage. Not
      * in "Follow App", which has no picture of its own.
      */
     fun lockedBootBackdrop(context: Context): File? =

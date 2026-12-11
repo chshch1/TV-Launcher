@@ -402,7 +402,7 @@ let state = null, stateJson = '';
 
 // The language: ?lang=ru in the address, else the one picked under More (kept on the phone), else the
 // first of the phone's preferred languages that has a table, else English. Keys are in KEYS, one array of texts per language.
-const KEYS = ["screensaver", "screensaver_short", "ss_photos", "ss_clock", "focus", "focus_high", "focus_standard", "weather", "city_ph", "set", "upload_label", "feedback_h", "feedback_hint", "diag_show", "diag_copy", "diag_github", "hint_photos", "hint_clock", "g_live", "g_live_sub", "g_daily", "g_daily_sub", "g_photo", "g_builtin", "g_auto", "toast_wallpaper", "aria_delete", "confirm_delete", "wx_clear", "wx_partlycloudy", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_thunder", "wx_chosen", "wx_auto_btn", "toast_auto", "wx_guessed", "wx_none", "tag_source", "aria_rename", "toast_renamed", "toast_name_reset", "toast_rename_fail", "aria_reset_icon", "toast_icon_reset", "focus_hint_standard", "focus_hint_high", "daily_title", "daily_caption", "rotate_title", "rotate_caption", "empty_photos", "add_second", "toast_tv_updated", "sending_n", "toast_added", "toast_no_photos", "toast_send_fail", "toast_city_set", "toast_city_nf", "toast_set_fail", "toast_sending_icon", "toast_icon_set", "toast_icon_bad", "diag_collecting", "toast_diag_fail", "toast_copied", "toast_copy_manual", "language", "hint_follows", "ss_videos", "hint_videos", "videos_h", "videos_upload", "videos_hint", "videos_empty", "confirm_video_delete", "toast_videos_added", "toast_video_bad", "sending_video", "hint_system", "tab_home", "tab_more", "current_wp", "cancel", "save", "name_ph", "rename_hint", "change_icon", "this_tv", "folder_count", "folder_ph", "inputs_h", "inputs_hint", "rename_hint_app", "was_named", "arrange_hint", "arrange_unready", "hidden_h", "hidden_none", "hidden_locked", "show_app", "hide_app", "to_folder", "new_folder", "out_of_folder", "ungroup", "ungroup_confirm", "folder_hint", "toast_hidden", "toast_shown", "toast_in_folder", "toast_out_folder", "toast_ungrouped", "tab_looks", "looks_title", "show_on_home", "source_device", "source_plain", "source_device_hint", "tv_model", "sw_always", "sw_always_sub", "sw_weather", "sw_saver_time", "sw_saver_time_sub", "sw_saver_place", "sw_saver_place_sub", "g_source_sub", "icon_h", "icon_library", "icon_own", "icon_custom", "toast_icon_picked", "drop_hint", "drop_sub", "drop_none", "toast_diag_paste", "wx_temp", "icon_more", "icon_more_hint", "icon_more_fail", "icon_search_ph", "icon_search_none", "toast_pinned", "toast_unpinned"];
+const KEYS = ["screensaver", "screensaver_short", "ss_photos", "ss_clock", "focus", "focus_high", "focus_standard", "weather", "city_ph", "set", "upload_label", "feedback_h", "feedback_hint", "diag_show", "diag_copy", "diag_github", "hint_photos", "hint_clock", "g_live", "g_live_sub", "g_daily", "g_daily_sub", "g_photo", "g_builtin", "g_auto", "toast_wallpaper", "aria_delete", "confirm_delete", "wx_clear", "wx_partlycloudy", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_thunder", "wx_chosen", "wx_auto_btn", "toast_auto", "wx_guessed", "wx_none", "tag_source", "aria_rename", "toast_renamed", "toast_name_reset", "toast_rename_fail", "aria_reset_icon", "toast_icon_reset", "focus_hint_standard", "focus_hint_high", "daily_title", "daily_caption", "rotate_title", "rotate_caption", "empty_photos", "add_second", "toast_tv_updated", "sending_n", "toast_added", "toast_no_photos", "toast_send_fail", "toast_city_set", "toast_city_nf", "toast_set_fail", "toast_sending_icon", "toast_icon_set", "toast_icon_bad", "diag_collecting", "toast_diag_fail", "toast_copied", "toast_copy_manual", "language", "hint_follows", "ss_videos", "hint_videos", "videos_h", "videos_upload", "videos_hint", "videos_empty", "confirm_video_delete", "toast_videos_added", "toast_video_bad", "sending_video", "hint_system", "tab_home", "tab_more", "current_wp", "cancel", "save", "name_ph", "rename_hint", "change_icon", "this_tv", "folder_count", "folder_ph", "inputs_h", "inputs_hint", "rename_hint_app", "was_named", "arrange_hint", "arrange_unready", "hidden_h", "hidden_none", "show_app", "hide_app", "to_folder", "new_folder", "out_of_folder", "ungroup", "ungroup_confirm", "folder_hint", "toast_hidden", "toast_shown", "toast_in_folder", "toast_out_folder", "toast_ungrouped", "tab_looks", "looks_title", "show_on_home", "source_device", "source_plain", "source_device_hint", "tv_model", "sw_always", "sw_always_sub", "sw_weather", "sw_saver_time", "sw_saver_time_sub", "sw_saver_place", "sw_saver_place_sub", "g_source_sub", "icon_h", "icon_library", "icon_own", "icon_custom", "toast_icon_picked", "drop_hint", "drop_sub", "drop_none", "toast_diag_paste", "wx_temp", "icon_more", "icon_more_hint", "icon_more_fail", "icon_search_ph", "icon_search_none", "toast_pinned", "toast_unpinned"];
 const TEXTS = {
  "zh": [
   "屏幕保护程序",
@@ -507,7 +507,6 @@ const TEXTS = {
   "电视上的主屏幕还没准备好，回到电视的主屏幕后再试。",
   "隐藏的 App",
   "没有隐藏的 App。",
-  "家长密码已开启：有 {n} 个隐藏的 App，要在电视上输入密码后恢复。",
   "显示",
   "从主屏幕隐藏",
   "放进文件夹",
@@ -657,7 +656,6 @@ const TEXTS = {
   "Home on the TV is not ready; go back to Home on the TV and try again.",
   "Hidden Apps",
   "No hidden apps.",
-  "The parental PIN is on: {n} hidden apps can only be shown again on the TV, with the PIN.",
   "Show",
   "Hide from Home",
   "Move to Folder",
@@ -807,7 +805,6 @@ const TEXTS = {
   "Главный экран телевизора ещё не готов; вернитесь на него и попробуйте снова.",
   "Скрытые приложения",
   "Скрытых приложений нет.",
-  "Включён родительский PIN: скрытых приложений {n}, вернуть их можно только на телевизоре с PIN-кодом.",
   "Показать",
   "Скрыть с главного экрана",
   "Переместить в папку",
@@ -957,7 +954,6 @@ const TEXTS = {
   "Головний екран телевізора ще не готовий; поверніться на нього й спробуйте знову.",
   "Приховані застосунки",
   "Прихованих застосунків немає.",
-  "Увімкнено батьківський PIN: прихованих застосунків {n}, повернути їх можна лише на телевізорі з PIN-кодом.",
   "Показати",
   "Приховати з головного екрана",
   "Перемістити в папку",
@@ -1107,7 +1103,6 @@ const TEXTS = {
   "Теледидардағы басты экран әлі дайын емес; оған оралып, қайталап көріңіз.",
   "Жасырылған қолданбалар",
   "Жасырылған қолданбалар жоқ.",
-  "Ата-ана PIN коды қосулы: {n} жасырылған қолданбаны тек теледидарда PIN кодпен қайтаруға болады.",
   "Көрсету",
   "Басты экраннан жасыру",
   "Қалтаға жылжыту",
@@ -1397,7 +1392,7 @@ async function sendPhotos(files) {
   uploading = files.length; stateJson = ''; render();
   try {
     const fd = new FormData(); files.forEach((f, i) => fd.append('photo' + i, f, f.name));
-    const r = await fetch(base + 'api/upload', { method: 'POST', body: fd, headers: pinHeaders() });
+    const r = await fetch(base + 'api/upload', { method: 'POST', body: fd, });
     if (!r.ok) throw new Error(r.status);
     const next = await r.json(); uploading = 0; take(next);
     toast(next.added ? t('toast_added', { n: next.added }) : t('toast_no_photos'));
@@ -1447,7 +1442,7 @@ async function sendVideos(files) {
     if (!file.size || file.size > (state.videoRoom || 0)) continue;
     try {
       // The file itself as the body, so the TV writes it straight to its place (#1164).
-      const r = await fetch(base + 'api/videos/send?name=' + encodeURIComponent(file.name), { method: 'POST', body: file, headers: pinHeaders({ 'Content-Type': 'application/octet-stream' }) });
+      const r = await fetch(base + 'api/videos/send?name=' + encodeURIComponent(file.name), { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
       if (!r.ok) throw new Error(r.status);
       const next = await r.json(); if (next.saved) added++; take(next);
     } catch (err) { /* Keep going: a failed film should not discard the rest of the batch. */ }
@@ -1547,7 +1542,7 @@ $('#iconFile').onchange = async e => {
   toast(t('toast_sending_icon', { label: a.label }));
   try {
     const fd = new FormData(); fd.append('app', a.key); fd.append('picture', f, f.name);
-    const r = await fetch(base + 'api/icon', { method: 'POST', body: fd, headers: pinHeaders() });
+    const r = await fetch(base + 'api/icon', { method: 'POST', body: fd, });
     if (!r.ok) throw new Error(r.status);
     const next = await r.json(); take(next);
     toast(t(next.saved ? 'toast_icon_set' : 'toast_icon_bad'));
@@ -1653,7 +1648,6 @@ function buildHomeView(view, L) {
   view.appendChild(el('p', 'foot', t('arrange_hint')));
 
   view.appendChild(el('h2', '', t('hidden_h')));
-  if (L.locked && L.hiddenCount) { view.appendChild(el('p', 'foot', t('hidden_locked', { n: L.hiddenCount }))); return; }
   if (!L.hidden.length) { view.appendChild(el('p', 'foot', t('hidden_none'))); return; }
   const hl = el('div', 'list'); view.appendChild(hl);
   for (const e of L.hidden) {
