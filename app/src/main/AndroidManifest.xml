@@ -25,10 +25,9 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="23" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="23" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Both granted only over ADB by tools/install.sh, never requested in the app:
-         - WRITE_SECURE_SETTINGS lets Aerial turn Home Guard back on after firmwares that
-           force-stop third-party apps on standby (Xiaomi) have switched it off.
-         - SYSTEM_ALERT_WINDOW is Android's exemption for opening Aerial right after boot. -->
+    <!-- Granted only over ADB by tools/install.sh, never requested in the app:
+         WRITE_SECURE_SETTINGS is what the brightness row writes on TVs that keep it there.
+         SYSTEM_ALERT_WINDOW is Android's exemption for opening Home right after boot. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -40,14 +39,6 @@
          Android 6, issue #81); granted over ADB. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- RevivalSync: the sync adapter that restarts Aerial after a force-stop. -->
-    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
-    <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
-    <!-- Up to Android 5.1 RevivalSync's account lookup and the account it adds need these; without
-         them the sync revival was never set up (LeTV X3-55 Pro, Android 5.0.1, issue #328).
-         Granted at install there. -->
-    <uses-permission android:name="android.permission.GET_ACCOUNTS" android:maxSdkVersion="22" />
-    <uses-permission android:name="android.permission.AUTHENTICATE_ACCOUNTS" android:maxSdkVersion="22" />
     <!-- A home screen lists every launchable app by definition. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
@@ -90,8 +81,7 @@
              so TVs without it install as before (#656). -->
         <uses-library android:name="com.tcl.tv.display" android:required="false" />
 
-        <!-- The HOME intent filter is added by the "standard" flavor (src/standard).
-             Not in recent apps: where the firmware keeps Home for itself, Aerial's task is a standard
+        <!-- Not in recent apps: where the firmware keeps Home for itself, Home's task is a standard
              one and showed as a card first in the list that switched to nothing (MiTV-MFTR0, #324). -->
         <activity
             android:name=".MainActivity"
@@ -116,6 +106,24 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Home itself. COMMON_HOME and DEFAULT are in the same filter as HOME: CVTE firmware
+                 (ro.CVT_EN_COMMON_HOME=1) sends Home and boot as MAIN + HOME + COMMON_HOME, which only
+                 matches a filter listing all of them, and China Mobile's NEWBOX (Android 9) sends
+                 MAIN + HOME + LAUNCHER.
+                 Coocaa's private Home category in a second filter, which its firmware picks the
+                 launcher by (Skyworth 9S52_Q4A, Android 6, issue #397). -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.COMMON_HOME" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME.CC" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <provider
@@ -129,84 +137,8 @@
         </provider>
 
         <receiver
-            android:name=".guard.BootReceiver"
-            android:directBootAware="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
-            </intent-filter>
-        </receiver>
-
-        <service
-            android:name=".dream.AerialDream"
-            android:label="@string/app_name"
-            android:exported="true"
-            android:permission="android.permission.BIND_DREAM_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.dreams.DreamService" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </service>
-
-        <receiver
             android:name=".update.UpdateResult"
             android:exported="false" />
 
-        <receiver
-            android:name=".guard.ConfigReceiver"
-            android:exported="true"
-            android:permission="android.permission.WRITE_SECURE_SETTINGS">
-            <intent-filter>
-                <action android:name="com.csc.mitv.CONFIG" />
-            </intent-filter>
-        </receiver>
-
-        <service
-            android:name=".guard.RevivalListener"
-            android:directBootAware="true"
-            android:label="@string/guard_name"
-            android:exported="true"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".guard.RevivalSyncService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.content.SyncAdapter" />
-            </intent-filter>
-            <meta-data
-                android:name="android.content.SyncAdapter"
-                android:resource="@xml/revival_sync" />
-        </service>
-
-        <service
-            android:name=".guard.RevivalAccountService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.accounts.AccountAuthenticator" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accounts.AccountAuthenticator"
-                android:resource="@xml/revival_account" />
-        </service>
-
-        <service
-            android:name=".guard.HomeGuardService"
-            android:directBootAware="true"
-            android:label="@string/guard_name"
-            android:exported="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/home_guard" />
-        </service>
     </application>
 </manifest>

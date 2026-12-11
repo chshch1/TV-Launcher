@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import com.csc.mitv.BuildConfig
-import com.csc.mitv.guard.GuardSetup
 import com.csc.mitv.system.DiagLog
 import com.csc.mitv.system.HomeStatus
 import com.csc.mitv.system.SystemProbe
@@ -64,7 +63,7 @@ object Updates {
     private const val RESUME_TRIES = 3
     const val CONTROL_CENTER_MAX_AGE_MS = UpdateCheck.PANEL_MAX_AGE_MS
 
-    /** This build's version, e.g. "1.17" (the guard build's "-guard" left off). */
+    /** This build's version, e.g. "1.17". */
     val current: String = BuildConfig.VERSION_NAME.substringBefore('-')
 
     /** The newer release's version, or null when this is the latest (or nothing is known yet). */
@@ -395,7 +394,6 @@ object Updates {
                     session.fsync(out)
                 }
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-                GuardSetup.noteInstallerOpened(app)
                 session.commit(PendingIntent.getBroadcast(app, id, result, flags).intentSender)
             }
         } catch (e: Exception) {
@@ -643,7 +641,7 @@ object Updates {
             if (Build.VERSION.SDK_INT < 24) file.setReadable(true, false)
             return verify(context, file)
         }
-        val name = "aerial-${BuildConfig.FLAVOR}.apk"
+        val name = "aerial-standard.apk"
         val sources = listOf(
             "https://aerial.qust.me/download/$name",
             "https://github.com/pengchujin/aerial-tv/releases/latest/download/$name",
@@ -809,7 +807,6 @@ object Updates {
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or installerFlags(app))
         return try {
-            GuardSetup.noteInstallerOpened(app)
             context.startActivity(intent)
             install = Install.Opened
             Log.i(TAG, "installer opened for ${file.length()} bytes")

@@ -1,235 +1,100 @@
 <div align="center">
 
-<img src="docs/brand/icon.png" width="96" alt="Aerial 图标">
+<img src="docs/brand/icon.png" width="96" alt="小米桌面图标">
 
-# Aerial
+# 小米桌面（MiTV）
 
-**给国产电视的一块干净桌面。**
+**给小米 / Redmi 电视的一块干净桌面。**
 
-参照 Apple TV 做的 Android TV 桌面：没有广告，没有推荐流，只有你的 App、壁纸和航拍屏保。<br>
-适合小米、TCL、创维、索尼等国产电视，也能装在盒子和投影仪上。开机自动进入，待机也不会被清理。
-
-**中文** · [English](README.en.md)
-
-<a href="https://aerial.qust.me"><img alt="官网" src="https://img.shields.io/badge/%E5%AE%98%E7%BD%91-1f6feb?style=for-the-badge&logo=safari&logoColor=white"></a>
-<a href="https://github.com/pengchujin/aerial-tv/releases/latest"><img alt="下载 APK" src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20APK-34a853?style=for-the-badge&logo=android&logoColor=white"></a>
-<a href="#安装"><img alt="安装" src="https://img.shields.io/badge/%E5%AE%89%E8%A3%85-d97757?style=for-the-badge&logo=gnubash&logoColor=white"></a>
-
-<a href="https://github.com/pengchujin/aerial-tv/releases/latest"><img alt="版本" src="https://img.shields.io/github/v/release/pengchujin/aerial-tv?style=flat-square&label=%E7%89%88%E6%9C%AC&color=2997ff"></a>
-<a href="LICENSE"><img alt="许可证 MIT" src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-555555?style=flat-square"></a>
-<img alt="Android TV 5.0+" src="https://img.shields.io/badge/Android%20TV-5.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white">
-
-![Aerial 首页](site/img/home.jpg)
-
-| 电视自带的桌面 | 换上 Aerial 之后 |
-|:---:|:---:|
-| <img src="site/img/stock-xiaomi.jpg" alt="电视自带的桌面：满屏剧集推荐、会员和限免角标"> | <img src="site/img/home.jpg" alt="Aerial 首页"> |
+参照 Apple TV 做的 Android TV 桌面：没有广告，没有推荐流，只有你的 App、壁纸和屏保。<br>
+只保留小米 / Redmi 的适配，开机自动进入，待机不会被清理。
 
 </div>
 
+## 这一版做了什么
+
+本仓库是 [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv) 的小米专用精简版，改动只有删：
+
+- **只留小米 / Redmi**：TCL、海信、创维、长虹、康佳、索尼、极米、当贝等品牌的系统适配类与机型表全部删除，`SystemState` / `Brightness` 改写为小米专用。
+- **删掉 Lite 模块**（Android 4.x 的旧界面），只剩 `:app` 一个模块。
+- **没有守护版**：无障碍接管、通知复活、同步适配器、开机自启接收器、`GuardSetup` 全部删除，也没有 `standard` / `guard` 两个构建变体，只有一个包。
+- **没有航拍**：Apple 航拍影片的串流、屏保、桌面影片壁纸、缓存与相关设置在代码里整套删除；屏保只剩照片、时钟、本地视频三种，壁纸只剩必应、内置图、自己传的照片和视频。
+- **不保留峰米**（FengOS / 峰米投影）的适配与文档。
+- 包名 `com.csc.mitv`，应用名「小米桌面」，产物 `MiTV.apk`。
+
 ## 功能
 
-<p align="center">
-  <img src="site/img/focus.jpg" width="49%" alt="第一排的玻璃底板">
-  <img src="site/img/grid.jpg" width="49%" alt="往下滚动后的应用网格，中间有一个文件夹">
-</p>
-
 - **首页**：常用的一排 App 放在屏幕下方的玻璃底板上，往下是全部 App。小米「应用中心」「米家」这类藏起来的系统 App 也在。
-- **整理**：长按 OK 键（或按菜单键）可以移动、放进文件夹、隐藏、卸载，或者设成「开机时打开」（开机、待机醒来直接进这个 App 或信号源）。固定到主屏幕的 HDMI 可以选接的是 Apple TV、PlayStation、Switch、Xbox、电脑等，换成对应的图标，也能在手机上起名字。
-- **用手机整理**：扫电视上的二维码，手机上就是和电视一样的图标网格：按住拖动排序，点一下改名、换图标、放进文件夹或隐藏，也能把 HDMI 等信号源加到主屏幕。
-- **图标库**：常用 App 直接用做好的 16:9 磁贴图，一个 App 可以有好几张，在手机上点开 App 挑，每张都写着来源。图来自 [le5inioo](https://github.com/le5inioo) 画的一套（[#706](https://github.com/pengchujin/aerial-tv/issues/706)）、App 自己的 tvOS 版图标、Aerial 自己画的系统 App 图标和当贝桌面。
+- **整理**：长按 OK 键（或按菜单键）可以移动、放进文件夹、隐藏、卸载，或者设成「开机时打开」。固定到主屏幕的 HDMI 可以选接的设备类型、换图标、在手机上起名字。
+- **用手机整理**：扫电视上的二维码，手机上就是和电视一样的图标网格，拖动排序、改名、换图标、放进文件夹或隐藏。
+- **图标库**：常用 App 直接用作好的 16:9 磁贴图，一个 App 可以有好几张，在手机上点开挑。
 - **控制中心**：在第一排按上键到右上角打开，有信号源、网络、设置、音量、亮度和个性化。
-- **屏保**：Apple TV 的 114 段航拍影片，电视支持时播 4K 或 4K 杜比视界，也可以换成照片、时钟或从手机添加的本地视频（[说明](docs/SCREENSAVER_VIDEOS.md)）。
-- **壁纸**：必应每日精选、14 张内置壁纸、用手机扫码传的照片和视频，或者航拍：停在主屏幕 10 秒后在磁贴后面播放，按任意键停在当前画面。
-- **个性化**：每排 4、5 或 6 个 App，单排或双排、时钟大小和位置、App 名称、焦点样式、按键声音，都能改。
-
-<p align="center">
-  <img src="site/img/folder.jpg" width="49%" alt="打开的文件夹">
-  <img src="site/img/control-center.jpg" width="49%" alt="控制中心">
-</p>
-
-<p align="center">
-  <img src="site/img/screensaver-aerial.jpg" width="49%" alt="航拍屏保">
-  <img src="site/img/columns.jpg" width="49%" alt="个性化：每排 App 选 4、5 或 6 个">
-</p>
+- **屏保**：照片、时钟，或从手机添加的本地视频（[说明](docs/SCREENSAVER_VIDEOS.md)）。
+- **壁纸**：必应每日精选、内置壁纸、用手机扫码传的照片和视频。
+- **个性化**：每排 4、5 或 6 个 App，单排或双排、时钟大小和位置、App 名称、焦点样式、按键声音。
 
 ## 安装
 
 不用 root，不动系统应用，随时能还原。电脑和电视连同一个网络。
 
-### 1. 打开电视的 ADB 调试
+**1. 打开电视的 ADB 调试**：设置 → 关于 → 连续按「产品型号 / 产品类型」进入开发者模式，再到 设置 → 账号与安全，打开「ADB 调试」和「安装未知来源的应用」。电视的 IP 在「设置 → 网络 → 已连接的网络」。
 
-| 电视 | 怎么打开 |
-|---|---|
-| **小米 / Redmi** | 设置 → 关于 → 连续按「产品型号/产品类型」进入开发者模式，再到 设置 → 账号与安全，打开「ADB 调试」和「安装未知来源的应用」 |
-| **TCL / 雷鸟** | 设置 → 关于 → 本机信息，快速按遥控器「上下左右」，在底部的「更多」里打开 ADB |
-| **海尔 / 模卡** | 按电视机身上的信号源键，再用遥控器按「左左上右」，在工厂菜单里打开「ADB 调试开关」，别动其他选项 |
-| **海信 / Vidda** | 设置 → 声音，关闭杜比全景声；在 专业音响设置 → 声音平衡 里快速交替按「确认」「菜单」，左上角出现 M 后按「菜单」进工厂菜单，把「选项」里的 To Fac 从 U 改成 M 后重启，别动其他选项；再到 设置 → 全部设置，连按「菜单」打开原生设置，连按版本号后在开发者选项里打开「USB 调试」和「无线调试」。工厂菜单按错有风险，反复改 To Fac 可能让 USB 失灵、要重置电视，只改一次（[详细](docs/devices/adb-by-brand.md)） |
-| **OPPO（含 S1）** | 设置 → 系统 → 关于本机 → 设备型号，按「上上右右」再按确认；再到 设置 → 系统 → 开发者选项，打开「USB 调试」。IP 在 设置 → 网络 → 已连接的网络 最下面 |
-| **其他 Android TV** | 设置 → 设备偏好设置 → 关于 → 连按「内部版本号」7 次，再在开发者选项里打开「USB 调试」 |
-
-电视的 IP 在「设置 → 网络 → 已连接的网络」里。第一次连接时，有 USB 调试开关的电视会问是否允许调试，选「始终允许」；只有无线调试的电视不弹这个窗，见下一段。
-
-**只有无线调试、没有 USB 调试 / 网络调试（ADB 调试）开关的 Android 11+ 电视，第一次要先配对**（例如索尼 BRAVIA 的 Android 14，#747）：这类电视不提供旧的明文端口，不能直接 `adb connect <IP>:5555`。在电视上打开 设置 → 系统 → 开发者选项 → **无线调试** → **使用配对码配对设备**，把配对码屏幕上的 IP:端口和 6 位配对码输入电脑：
-
-```bash
-adb pair 192.168.1.20:37115   # 电视配对码屏幕上的端口（示例，以电视显示为准）
-# 提示 Enter pairing code 时输入电视上的 6 位配对码
-adb connect 192.168.1.20:39201   # 无线调试主页面上的另一组 IP:端口（示例）
-```
-
-连上后照常安装。想让以后直接用 `<电视IP>:5555`，连上时再运行一次 `adb tcpip 5555`；配过对的电脑不用再配对。`install.sh` 和[安装说明](site/agent.md)里的 Agent 会引导这一步。部分 TCL 固件（Q10M、Q10L、鹤 6 Ultra 等）没有配对码入口，只能先按下面的分品牌说明用数据线连电脑授权。
-
-更细的分品牌说明（包括打不开 ADB 的机型）见 [docs/devices/adb-by-brand.md](docs/devices/adb-by-brand.md)。
-
-### 2. 安装
-
-**让 Agent 装（推荐）**：把下面这段发给能在电脑上运行命令的 Agent（WorkBuddy、豆包电脑版、千问电脑版、Trae、Claude Code、Codex 等）：
-
-```text
-请帮我把开源电视桌面 Aerial 装到我的电视上，并设为开机进入的桌面。
-电视 IP：<电视IP>
-保持 ADB 常开：要
-
-安装说明在这里：https://aerial.qust.me/agent.md
-（打不开时用 https://raw.githubusercontent.com/pengchujin/aerial-tv/main/site/agent.md ）
-
-请先完整读完安装说明再动手，然后在我的电脑上亲自运行命令，不要只把步骤告诉我。需要我在电视上操作时提醒我。
-最后按说明里的「验收」，把这几条命令的原始输出原样贴给我：
-- adb shell "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"
-- adb shell settings get secure enabled_accessibility_services
-- 按主页键后的 adb shell "dumpsys window | grep mCurrentFocus"
-```
-
-手机上的豆包、网页版聊天只会把步骤告诉你，不会执行；要用能跑命令的电脑版 / 工作版（豆包电脑版或豆包工作版、WorkBuddy、千问电脑版、Trae、Claude Code、Codex 等）。Agent 说装好了，看它贴出的 `mCurrentFocus` 输出里有没有 `com.csc.mitv`。
-
-**没有电脑**：有用户用手机上的甲壳虫 ADB 助手、超级小爱装成功过，本仓库没有逐一实测。步骤和上面的 Windows 步骤一样，装好后建议再用电脑跑一遍验收。
-
-**一行命令（macOS / Linux）**：
-
-```bash
-curl -fsSL https://aerial.qust.me/install.sh | KEEP_ADB=1 TV=192.168.1.20 bash
-```
-
-只有无线调试的电视（见第 1 步）先 `export ADB_PAIR=<配对屏 IP:端口> ADB_CODE=<6 位配对码> ADB_CONNECT=<无线调试主页 IP:端口>`，再跑上面的命令；没有配对码入口的（TCL Q10M、Q10L、鹤 6 Ultra 等）先按[分品牌说明](docs/devices/adb-by-brand.md)用数据线连一次、运行 `adb tcpip 5555`，之后照常跑上面的命令。
-
-**手动**：下载 [aerial-standard.apk](https://aerial.qust.me/download/aerial-standard.apk)。只有无线调试的电视（见第 1 步）按下面两种情况之一先处理好，再运行命令：
-
-- **有配对码入口**（索尼 BRAVIA 的 Android 14 等）：按第 1 步配对，连上后运行一次 `adb tcpip 5555`，命令的第一行才用 5555；不运行的话，第一行换成无线调试主页面的 IP:端口，其余不变。
-- **没有配对码入口**（TCL Q10M、Q10L、鹤 6 Ultra 等）：按[分品牌说明](docs/devices/adb-by-brand.md)用数据线把电视连到电脑，授权后运行一次 `adb tcpip 5555`；没走这一步时，命令第一行的 `adb connect <电视IP>:5555` 不适用。
+**2. 安装**
 
 ```bash
 adb connect 192.168.1.20:5555
-adb install -r aerial-standard.apk
+adb install -r MiTV.apk
 adb shell pm grant com.csc.mitv android.permission.WRITE_SECURE_SETTINGS
-adb shell cmd notification allow_listener com.csc.mitv/com.csc.mitv.guard.RevivalListener
 adb shell appops set com.csc.mitv SYSTEM_ALERT_WINDOW allow
+adb shell appops set com.csc.mitv REQUEST_INSTALL_PACKAGES allow
 adb shell am start -n com.csc.mitv/.MainActivity
 adb shell cmd package compile -m speed -f com.csc.mitv
 ```
 
-最后一条让 Aerial 在电视上更流畅：等 Aerial 显示出来、过 5 秒再运行，要几十秒。不运行的话，Aerial 要等到下次从控制中心升级时才会编译。
+最后一条让桌面在电视上更流畅：等它显示出来、过 5 秒再运行，要几十秒。
 
-Windows 用 Agent 装，或照[安装说明](site/agent.md)里的 Windows 步骤。
-
-**U 盘（不用电脑）**：下载 APK 拷进 U 盘，用电视的文件管理器打开安装。
-
-| 下载 | 用在 |
-|---|---|
-| [aerial-standard.apk](https://aerial.qust.me/download/aerial-standard.apk) | Android 5.0 及以上，先装这个 |
-| [aerial-guard.apk](https://aerial.qust.me/download/aerial-guard.apk) | standard 装不上、提示不允许安装桌面类 App 时 |
-
-装好后按主页键：系统问「使用哪个应用」时选 Aerial、再选「始终」就设好了（原生 Android TV 一般是这样）。直接回到原桌面、不问（国产电视大多这样）时，从「我的应用」打开 Aerial，它会弹出「设为主屏幕」，按里面的入口去电视设置里打开桌面守护（无障碍）和通知使用权；电视设置里没有这些入口时，Aerial 只能当普通 App 用，要接管主页键还得用上面的命令或 Agent 设置一次（覆盖安装，不丢设置）。
-
-**升级**：1.32 起，有新版本时控制中心会出现「有新版本」，点进去选「下载并安装」，在电视自己的安装界面确认（小米、TCL 上验证过），装完回到 Aerial，设置都保留。电视不让 App 安装应用时，升级就是再运行一次安装命令：升级页上有二维码，手机扫码能直接复制这台电视的命令，或者交给 Agent。1.31 及以前没有这个按钮，这一次还是要再运行一次安装命令。
-
-### 还原
+或者用脚本，连接、安装、授权、设为桌面一次做完：
 
 ```bash
-curl -fsSL https://aerial.qust.me/install.sh | TV=192.168.1.20 bash -s restore
+TV=192.168.1.20 APK_FILE=MiTV.apk tools/install.sh
 ```
 
-最后加 `--uninstall`（`bash -s restore --uninstall`）会顺便卸载 Aerial。不能运行 bash（Windows）时，逐条的 adb 命令见[安装说明的「还原」](site/agent.md#还原)。
+**3. 设成桌面**：装好后按主页键，系统问「使用哪个应用」时选「小米桌面」再选「始终」。多数小米电视的主页键被固件锁在 PatchWall 上，`install.sh` 会检查：PatchWall 在的机器不抢 HOME 角色（强设会让小米的电源键短按失灵，只提示在电视设置里换桌面），没有 PatchWall 的机器直接把 HOME 角色给它。
 
-想交给 AI 还原，把这段直接发过去（要能在电脑上运行命令）：
-
-```text
-请按 https://aerial.qust.me/agent.md 里「还原」一节的步骤，把我电视（IP：<电视IP>）的桌面还原成原来的，Aerial 先不卸载。
-请在我的电脑上亲自运行命令，最后把 settings get secure enabled_accessibility_services 和按主页键后的 dumpsys window | grep mCurrentFocus 原始输出贴给我。
-```
-
-### 常见问题
-
-- **我的电视能用吗**：见下面的[支持的机型](#支持的机型)。
-
-- **只用 U 盘装了 APK**：1.32 起「我的应用」里有 Aerial 的图标，打开后会提示怎么设为主屏幕。只装 APK 时按主页键、开机和待机后还是原桌面，要用上面的命令或 Agent 再设置一次（会覆盖安装，不丢设置）。
-- **TCL 弹出「多屏互动」**：按遥控器「右」再按确认，选「同意」。
-- **创维 `adb install` 报 `INSTALL_FAILED_USER_RESTRICTED`**：先运行 `adb shell settings put global verifier_verify_adb_installs 0` 再装（用户反馈，详见[安装说明](site/agent.md#常见情况)）。
-- **提示不允许安装桌面类 App**：命令最后加 `-s guard`，或下载 [aerial-guard.apk](https://aerial.qust.me/download/aerial-guard.apk)。
-- **`KEEP_ADB=1` 是什么**：小米待机后会关掉 ADB，加上它 Aerial 会重新打开，方便以后升级。
-- **电视开了 ADB，电脑却连不上**：电脑上的代理或 VPN 开着 TUN 模式时，局域网连接可能被它接管，先关掉 TUN 再连（[#1923](https://github.com/pengchujin/aerial-tv/issues/1923)）。
-- **原来的桌面、会员、小爱、账号和有线电视还在吗**：都在。Aerial 只换桌面，原来的桌面在 App 列表里（小米影视、PatchWall 从「桌面」磁贴进），小爱同学、小米账号、有线电视照常。开机广告是固件播的，去不掉。
-
-## 它怎么接管桌面
-
-国产电视大多只认自家桌面，待机时还会清理第三方 App。所以 Aerial 用一个无障碍服务，原桌面一出现就切回来（只看哪个窗口在前台，不读屏幕内容）；被清理后再靠通知监听让系统把它拉起来（不读通知）。老小米（Android 6）的桌面不报告窗口变化，守护改看系统的用量统计；有些酷开、创维固件不按标准方式启动桌面，守护也认得它们自己的桌面。原生 Android TV 上不需要这些，直接设成默认桌面就行。
+**还原**：`TV=192.168.1.20 tools/restore.sh`（加 `--uninstall` 顺便卸载）。这台电视若被设过 HOME 角色，重启一次回 PatchWall。
 
 ## 支持的机型
 
-✅ 能用　⚠️ 能用，有限制　❌ 暂时接管不了。这份清单只留小米 / Redmi（含米家峰米投影），其余品牌的行已从这一版移除；判定来自用户反馈，带「笔记」的有详细记录。
+| 机型 | 系统 | 情况 |
+|---|---|---|
+| MiTV-MFTR0（Redmi X65 2026）、MFFU0、MTSU0 | Android 14 | ✅ 日常使用 |
+| MiTV-ASTR0、ASTP0、ASTP1、NSOP0、MFTP0 | Android 9 / 11 / 14 | ✅ |
+| 小米电视 4 / 4A / 4X / 3S、小米盒子 4 | Android 6 | ✅ |
+| 小米电视 2S | Android 5.1 | ✅ |
+| MiTV-MTTP0（低内存） | Android 9 | ✅ 内存紧时回桌面要几秒 |
+| 小米电视 2（MiTV2-49） | Android 4.3 | ❌ 系统版本太低（界面框架要 5.0） |
 
-| 品牌 | 机型 | 系统 | 情况 |
-|---|---|---|---|
-| 小米 / Redmi | MiTV-MFTR0（Redmi X65 2026）、MFFU0、MTSU0（S65 Mini LED 2026 至尊版） | Android 14 | ✅ 日常使用（[MFTR0](docs/devices/xiaomi-mitv-mftr0.md)、[MFFU0](docs/devices/xiaomi-mitv-mffu0.md)、[MTSU0](docs/devices/xiaomi-mitv-mtsu0.md)） |
-| 小米 / Redmi | MiTV-ASTR0（红米 A Pro 75，HyperOS 2） | Android 11 | ✅ 主页键、重启、待机唤醒、音量亮度正常（[#1042](https://github.com/pengchujin/aerial-tv/issues/1042)）；机身只有 2 个 HDMI，固件登记了 4 个，下个版本只列 2 个；实体遥控器按主页键会先闪一下小米桌面（[#1517](https://github.com/pengchujin/aerial-tv/issues/1517)） |
-| 小米 / Redmi | MiTV-ASTR0（HyperOS，安卓 14 固件） | Android 14 | ✅ 主页键、断电重启、待机唤醒、信号源、音量亮度、航拍屏保、手机页都正常；开机先出几秒小米桌面再切到 Aerial（[#1942](https://github.com/pengchujin/aerial-tv/issues/1942)） |
-| 小米 | MiTV-ASTP0、ASTP1、NSOP0、MFTP0 | Android 9 | ✅ MFTP0 被系统清理后约 30–60 秒才回来（[笔记](docs/devices/xiaomi-mitv-mftp0.md)） |
-| 小米 | 小米电视 4 / 4A / 4X / 3S、小米盒子 4 | Android 6 | ✅ 1.43 起；按主页键后几秒才回到 Aerial（[笔记](docs/devices/xiaomi-android6.md)） |
-| 小米 | 小米电视 2S（MIUITV 1.3.33） | Android 5.1 | ✅ U 盘装全量版，在控制中心打开桌面守护后主页键、断电重启、待机唤醒都回到 Aerial（[#1237](https://github.com/pengchujin/aerial-tv/issues/1237)） |
-| 小米 | 小米电视 2（MiTV2-49） | Android 4.3 | ❌ 系统版本太低（要 5.0），主页键也被固件锁在小米桌面（[#770](https://github.com/pengchujin/aerial-tv/issues/770)） |
-| 小米（峰米） | Ultraman 系列投影仪 | Android 9 | ✅（[笔记](docs/devices/xiaomi-ultraman-projector.md)） |
-| 小米 | MiTV-MTTP0（低内存） | Android 9 | ✅ 主页键、开机、待机、信号源通过；内存紧时回 Aerial 要几秒（[#1285](https://github.com/pengchujin/aerial-tv/issues/1285)） |
+非小米 / Redmi 的机型不在这一版的适配范围内；Android 4.x 装不了。
 
-- **Android 4.0–4.4**：装不了（界面框架要 5.0，Lite 分支已删除）。
-- **不支持**：非小米 / Redmi 的机型（这一版只保留小米电视的适配），Android 4.0–4.4（界面框架要 5.0），以及 Android 4.0 以前的系统。
-- **打不开 ADB**：小米电视的「设置 → 账号与安全」里打开 ADB 调试；个别型号的开关是隐藏的，见上表。
-- **老电视或内存小的电视会卡**：1.48 起自动改用「流畅」效果（面板用纯色、去掉高光），也可以在 个性化 → 效果 里手动选。
+## 常见问题
 
-<a id="adapt"></a>
-
-### 装好了，但有地方不对？帮 Aerial 适配你的电视
-
-按主页键回到原桌面、待机或开机后停在原桌面、信号源打开的口不对、亮度条没反应，选一种方式：
-
-**1. 交给 Agent（最省事）**：发给能在电脑上运行命令的 Agent。它会自检，能改的当场改好（比如信号源编号），最后整理成一份报告，你看过再提交。
-
-```text
-请按 https://aerial.qust.me/adapt.md 给我的电视做 Aerial 适配。
-电视 IP：<电视IP>
-哪里不对：<比如：按主页键回到原桌面 / HDMI 2 打开的是 HDMI 1 / 待机后停在原桌面>
-
-请先完整读完说明再动手，在我的电脑上亲自运行命令，不要只把步骤告诉我。
-待机测试、重启电视之前先问我；不要卸载或停用任何系统应用。
-最后把整理好的报告给我看，我同意后再提交到 GitHub。
-```
-
-**2. 用手机提交**：控制中心 → 个性化，扫二维码，手机页最下面「反馈问题 → 显示诊断信息 → 去 GitHub 反馈」。型号和版本会自动填进[机型适配模板](https://github.com/pengchujin/aerial-tv/issues/new?template=device.yml)，诊断信息自动复制，粘贴进去就行。
-
-电脑上也可以自己跑：`curl -fsSL https://aerial.qust.me/tools/report.sh | TV=<电视IP> bash`（只读）和 `curl -fsSL https://aerial.qust.me/tools/selftest.sh | TV=<电视IP> bash`（按主页键、打开设置，看 Aerial 能不能回来），把两份输出贴进模板。诊断信息不含账号、IP、Wi-Fi 名称和 App 列表。你的电视能正常用，也欢迎用[实测可用模板](https://github.com/pengchujin/aerial-tv/issues/new?template=works.yml)告诉大家。
+- **按主页键还是回到 PatchWall**：小米固件把主页锁在 PatchWall，`install.sh` 不强行改（#848 会弄坏电源键短按）。在电视自己的「设置 → 通用设置 → 桌面」里看有没有可选项。
+- **原来的桌面、会员、小爱、账号和有线电视还在吗**：都在。只换桌面，原来的桌面在 App 列表里，小爱同学、小米账号、有线电视照常。开机广告是固件播的，去不掉。
+- **升级**：控制中心出现「有新版本」时点进去安装，或在电脑上重跑一次安装命令，设置都保留。
 
 ## 开发
 
 需要 JDK 17、Android SDK 36。
 
 ```bash
-./gradlew assembleStandardRelease assembleGuardRelease
-BUILD=1 KEEP_ADB=1 TV=<电视IP> tools/install.sh
+./gradlew assembleRelease
+BUILD=1 TV=<电视IP> tools/install.sh
 ```
 
-代码结构见 [ARCHITECTURE.md](docs/ARCHITECTURE.md)，现状和规则见 [HANDOFF.md](docs/HANDOFF.md)，各机型笔记在 [docs/devices/](docs/devices/)。
+代码结构见 [ARCHITECTURE.md](docs/ARCHITECTURE.md)，项目规则见 [AGENTS.md](AGENTS.md)。
 
 ## 许可
 
-[MIT](LICENSE)。Inter 字体使用 [SIL Open Font License](FONT-LICENSE-OFL.txt)。系统 App 的图标用的是 [Material Symbols](https://github.com/google/material-design-icons)（Apache 2.0）。图标库里的磁贴图归各自的作者：[le5inioo](https://github.com/le5inioo) 画的那套来自 [#706](https://github.com/pengchujin/aerial-tv/issues/706)（原图和名字见他的 [aerial-mitv-mftr0](https://github.com/le5inioo/aerial-mitv-mftr0/tree/main/docs/tile-icons)，MIT），tvOS 版图标和当贝桌面的图归各 App 和当贝，手机页上每张图都注明了来源。天气用的国内城市表来自 [GeoNames](https://www.geonames.org)（CC BY 4.0），天气数据来自 [Open-Meteo](https://open-meteo.com)。
+[MIT](LICENSE)。Inter 字体使用 [SIL Open Font License](FONT-LICENSE-OFL.txt)。系统 App 的图标用的是 [Material Symbols](https://github.com/google/material-design-icons)（Apache 2.0）。天气用的国内城市表来自 [GeoNames](https://www.geonames.org)（CC BY 4.0），天气数据来自 [Open-Meteo](https://open-meteo.com)。
 
-Aerial 是独立的开源项目，与 Apple、小米、TCL 等公司无关。航拍影片版权归 Apple，由 Apple 的服务器直接播放；每日精选图片来自必应。
+本项目基于 [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv)（MIT），与 Apple、小米公司无关。

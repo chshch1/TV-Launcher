@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.tv.TvInputInfo
+import android.os.Build
 import android.os.Bundle
 import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
 import com.csc.mitv.apps.SOURCE_KEY_PREFIX
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.settings.Restricted
@@ -21,8 +23,7 @@ import com.csc.mitv.settings.Restricted
  * seen to send anything an app can hear. Only while the owner turned it on
  * ([AerialSettings.cecSwitch]): not everyone wants a console waking to take the TV.
  *
- * Registered once per process with the application context, from Home and from Home Guard, so it
- * hears the broadcast whichever is up.
+ * Registered once per process with the application context, from Home.
  */
 object CecSwitch {
     /** droidlogic's DroidLogicTvUtils.ACTION_OTP_INPUT_SOURCE_CHANGED. */
@@ -34,7 +35,7 @@ object CecSwitch {
         // Listing the inputs asks the TV's services: off the main thread.
         override fun onReceive(context: Context, intent: Intent) {
             // The settings are in credential storage, and Compose state: read in here, on the main thread.
-            if (!com.csc.mitv.guard.GuardSetup.isUserUnlocked(context)) return
+            if (!CecSwitch.isUserUnlocked(context)) return
             AerialSettings.init(context)
             Restricted.init(context)
             val enabled = AerialSettings.cecSwitch
@@ -45,6 +46,12 @@ object CecSwitch {
                 try { onOneTouchPlay(context, intent, enabled, restricted, allowed) } finally { pending.finish() }
             }.start()
         }
+    }
+
+    /** Whether the user is unlocked: the settings and the mode can be read. */
+    private fun isUserUnlocked(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 24) return true
+        return context.getSystemService<android.os.UserManager>()?.isUserUnlocked != false
     }
 
     fun register(context: Context) {

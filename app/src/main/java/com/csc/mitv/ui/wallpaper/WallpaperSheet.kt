@@ -75,7 +75,6 @@ import com.csc.mitv.WallpaperFocus
 import com.csc.mitv.R
 import com.csc.mitv.system.HomeStatus
 import com.csc.mitv.update.Updates
-import com.csc.mitv.guard.HomeGuardService
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.settings.ClockHours
 import com.csc.mitv.settings.Restricted
@@ -97,10 +96,6 @@ import com.csc.mitv.ui.theme.Motion
 import com.csc.mitv.ui.theme.Palette
 import com.csc.mitv.ui.theme.Type
 import com.csc.mitv.wallpaper.PhoneServer
-import com.csc.mitv.wallpaper.AerialFormats
-import com.csc.mitv.wallpaper.AerialQuality
-import com.csc.mitv.wallpaper.AerialSet
-import com.csc.mitv.wallpaper.AerialStream
 import com.csc.mitv.wallpaper.ScreensaverMode
 import com.csc.mitv.system.SystemScreensaver
 import com.csc.mitv.wallpaper.Wallpaper
@@ -303,7 +298,7 @@ fun WallpaperSheet(
                     )
                     Choices(
                         R.string.st_sounds, null, note,
-                        listOf(UiSounds.Tv to R.string.st_sounds_tv, UiSounds.Aerial to R.string.st_sounds_aerial, UiSounds.Off to R.string.st_off),
+                        listOf(UiSounds.Tv to R.string.st_sounds_tv, UiSounds.Aerial to R.string.st_sounds_mi, UiSounds.Off to R.string.st_off),
                         AerialSettings.uiSounds, { AerialSettings.chooseUiSounds(it); Sounds.prepare() },
                         hintOf = {
                             when (it) {
@@ -337,7 +332,6 @@ fun WallpaperSheet(
                         when {
                             mode == ScreensaverMode.Videos -> stringResource(R.string.ss_videos_hint)
                             mode == ScreensaverMode.System -> stringResource(R.string.ss_system_hint)
-                            mode == ScreensaverMode.Sleep -> stringResource(R.string.ss_sleep_hint)
                             // Following the wallpaper is what the chosen mode does until one is picked.
                             mode == Wallpapers.screensaver && Wallpapers.screensaverFollows -> stringResource(R.string.ss_follow_hint)
                             AerialSettings.backStartsScreensaver -> stringResource(R.string.ss_back_hint)
@@ -345,32 +339,13 @@ fun WallpaperSheet(
                         },
                         note, first = true,
                     ) { ScreensaverChoice(onStartScreensaver, onFocusMode = { focusedMode = it }) }
-                    // Only the qualities this TV can play; a 1080p-only TV has nothing to choose.
-                    val qualities = remember { AerialFormats.supported(context) }
-                    if (qualities.size > 1) {
-                        // The films kept on the TV (AerialSet, AerialStream): how many, how much
-                        // space at most, and how they change. In place of the quality's own note,
-                        // as a note shows two lines at most.
-                        val keeps = stringResource(
-                            R.string.ss_aerial_keeps,
-                            remember { android.text.format.Formatter.formatShortFileSize(context, AerialStream.keepLimit(context)) },
-                            AerialSet.MAX,
-                        )
-                        Choices(
-                            R.string.ss_quality, keeps, note,
-                            listOf(AerialQuality.Auto to R.string.ss_quality_auto, AerialQuality.Hd to R.string.ss_quality_hd) +
-                                listOf(AerialQuality.Uhd to R.string.ss_quality_uhd, AerialQuality.DolbyVision to R.string.ss_quality_dv)
-                                    .filter { it.first in qualities },
-                            AerialSettings.aerialQuality, AerialSettings::chooseAerialQuality,
-                        )
-                    }
                     // The clock screensaver is its clock, and the others show none.
-                    if (Wallpapers.screensaver == ScreensaverMode.Aerial || Wallpapers.screensaver == ScreensaverMode.Photos) Choices(
+                    if (Wallpapers.screensaver == ScreensaverMode.Photos) Choices(
                         R.string.ss_show_time, stringResource(R.string.ss_show_time_hint), note,
                         listOf(true to R.string.st_on, false to R.string.st_off),
                         AerialSettings.screensaverClock, AerialSettings::chooseScreensaverClock,
                     )
-                    if (Wallpapers.screensaver == ScreensaverMode.Aerial || Wallpapers.screensaver == ScreensaverMode.Photos) Choices(
+                    if (Wallpapers.screensaver == ScreensaverMode.Photos) Choices(
                         R.string.ss_show_caption, stringResource(R.string.ss_show_caption_hint), note,
                         listOf(true to R.string.st_on, false to R.string.st_off),
                         AerialSettings.screensaverCaption, AerialSettings::chooseScreensaverCaption,
@@ -431,7 +406,7 @@ fun WallpaperSheet(
                 // About Aerial, last (issue #1606): Control Center shows only a new version.
                 Spacer(Modifier.height(22.dp))
                 SectionTitle(R.string.cc_about)
-                Group(stringResource(R.string.cc_about_version, Updates.current) + " · " + BuildConfig.FLAVOR) { note ->
+                Group(stringResource(R.string.cc_about_version, Updates.current)) { note ->
                     val latest = Updates.available
                     SettingRow(R.string.cc_about_update, null, note, first = true) {
                         // Now the last row that takes focus: bring the note under it into view too.
@@ -446,7 +421,6 @@ fun WallpaperSheet(
                     }
                     val (dot, label) = when (homeStatus) {
                         HomeStatus.Default -> Palette.Green to R.string.cc_home_default
-                        HomeStatus.Guarded -> Palette.Green to R.string.cc_home_guarded
                         HomeStatus.NotDefault -> Palette.Orange to R.string.cc_home_not_default
                     }
                     // Not a control: shown as a row of the group, without focus.
@@ -500,7 +474,6 @@ private fun WallpaperRows(takeFocus: Boolean) {
     val videosTitle = stringResource(R.string.wp_videos_rotate)
     val list = remember(items, selected, dailyTitle, rotateTitle, videosTitle) {
         buildList {
-            addAll(items.filter { it.kind == WallpaperKind.Live })
             // Each video on its own, and with two or more one card that plays them in turn (#762).
             val videos = items.filter { it.kind == WallpaperKind.Video && it.id != Wallpapers.VIDEOS }
             if (videos.size > 1 || selected == Wallpapers.VIDEOS) add(Wallpaper(Wallpapers.VIDEOS, WallpaperKind.Video, videosTitle))
@@ -545,7 +518,6 @@ private fun WallpaperRows(takeFocus: Boolean) {
 /** What a wallpaper card is, for the note under the row; null where its picture says it all. */
 @Composable
 private fun wallpaperNote(wp: Wallpaper): String? = when {
-    wp.kind == WallpaperKind.Live -> stringResource(R.string.wp_live)
     wp.id == Wallpapers.VIDEOS -> stringResource(R.string.wp_videos_note)
     wp.kind == WallpaperKind.Video -> stringResource(R.string.wp_video_note)
     wp.kind == WallpaperKind.Source -> stringResource(R.string.wp_source_note)
@@ -564,7 +536,7 @@ private fun WallpaperCard(wp: Wallpaper, focusRequester: FocusRequester?, onFocu
     val selected = Wallpapers.selectedId == wp.id
     // A moving wallpaper's card is made again when the frame it stopped on changes, also while the
     // sheet is open: the film stopped as the sheet opened is decoded seconds later (Xiaomi MiTV-MFTR0).
-    val picture = if (wp.kind == WallpaperKind.Live || wp.kind == WallpaperKind.Video) Wallpapers.pictureVersion else 0
+    val picture = if (wp.kind == WallpaperKind.Video) Wallpapers.pictureVersion else 0
     // The picture is cut to the card's continuous outline once, at the size it is drawn, so the
     // card is one image draw and nothing is clipped (see SmoothCorners.kt).
     val density = LocalDensity.current
@@ -605,7 +577,7 @@ private fun WallpaperCard(wp: Wallpaper, focusRequester: FocusRequester?, onFocu
                     ) { GlyphIcon(Glyph.Check, Palette.OnFocus, 13.dp) }
                 }
                 // The aerial wallpaper moves; its card shows the last frame it stopped on.
-                if (wp.kind == WallpaperKind.Live || wp.kind == WallpaperKind.Video) {
+                if (wp.kind == WallpaperKind.Video) {
                     GlyphIcon(Glyph.Play, Color.White, 22.dp, Modifier.align(Alignment.BottomStart).padding(7.dp))
                 }
                 // An input's picture cannot be copied for a card: its mark over the dark picture.
@@ -773,7 +745,6 @@ private fun Chip(
     label: String,
     on: Boolean,
     onFocused: (() -> Unit)? = null,
-    compact: Boolean = false,
     rowStart: Boolean = false,
     rowEnd: Boolean = false,
     onClick: () -> Unit,
@@ -796,9 +767,9 @@ private fun Chip(
         )
         val fg = if (state.focused) Palette.OnFocus else Palette.Label
         Row(
-            Modifier.clip(RoundedCornerShape(50)).drawBehind { drawRect(bg) }.height(40.dp).padding(horizontal = if (compact) 15.dp else 20.dp),
+            Modifier.clip(RoundedCornerShape(50)).drawBehind { drawRect(bg) }.height(40.dp).padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (on) GlyphIcon(Glyph.Check, fg, 14.dp)
             BasicText(label, style = Type.Body.copy(color = fg))
@@ -831,32 +802,24 @@ private fun ActionChip(label: String, glyph: Glyph, onClick: () -> Unit, focusRe
 
 @Composable
 private fun ScreensaverChoice(onStart: () -> Unit, onFocusMode: (ScreensaverMode?) -> Unit) {
-    // Standby only where the guard can put the TV to sleep (issue #1436), or still chosen.
-    val sleep = remember { HomeGuardService.canSleep } || Wallpapers.screensaver == ScreensaverMode.Sleep
     val modes = listOf(
-        ScreensaverMode.Aerial to R.string.ss_aerial,
         ScreensaverMode.Photos to R.string.ss_photos,
         ScreensaverMode.Clock to R.string.ss_clock,
         ScreensaverMode.Videos to R.string.ss_videos,
         ScreensaverMode.System to R.string.ss_system,
-    ).let { if (sleep) it + (ScreensaverMode.Sleep to R.string.ss_sleep) else it }
-    val hasStart = Wallpapers.screensaver != ScreensaverMode.Sleep
+    )
     // The choice first, then the action that tries it.
-    // Six choices with Standby: narrower chips and gaps, so the row's label keeps its room.
-    Row(horizontalArrangement = Arrangement.spacedBy(if (sleep) 8.dp else 10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         modes.forEachIndexed { index, (mode, label) ->
             Chip(
-                stringResource(label), on = Wallpapers.screensaver == mode, compact = sleep,
+                stringResource(label), on = Wallpapers.screensaver == mode,
                 onFocused = { onFocusMode(mode) },
-                rowStart = index == 0, rowEnd = !hasStart && index == modes.lastIndex,
+                rowStart = index == 0, rowEnd = index == modes.lastIndex,
             ) { Wallpapers.chooseScreensaver(mode) }
         }
-        if (!sleep) Spacer(Modifier.width(6.dp))
-        // Nothing to try with Standby: starting it puts the TV to sleep. With its chip the row has
-        // no room for "Start Now" in words (it wrapped to two lines and pushed the row's label out,
-        // TCL MT5879): the play glyph alone then, still read out by its name.
+        Spacer(Modifier.width(6.dp))
         val start = stringResource(R.string.ss_start)
-        if (hasStart) Pressable(
+        Pressable(
             onClick = onStart, focusedScale = 1.06f, label = start,
             modifier = Modifier.focusProperties { right = FocusRequester.Cancel },
         ) { state ->
@@ -864,12 +827,12 @@ private fun ScreensaverChoice(onStart: () -> Unit, onFocusMode: (ScreensaverMode
             val bg by animateColorAsState(if (state.focused) Palette.Focus else Palette.FillStrong, tween(140, easing = Motion.EaseOut), label = "ss-start")
             val fg = if (state.focused) Palette.OnFocus else Palette.Label
             Row(
-                Modifier.clip(RoundedCornerShape(50)).drawBehind { drawRect(bg) }.height(40.dp).then(if (sleep) Modifier.width(40.dp) else Modifier.padding(horizontal = 20.dp)),
+                Modifier.clip(RoundedCornerShape(50)).drawBehind { drawRect(bg) }.height(40.dp).padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = if (sleep) Arrangement.Center else Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GlyphIcon(Glyph.Play, fg, 14.dp)
-                if (!sleep) BasicText(start, style = Type.Body.copy(color = fg), maxLines = 1)
+                BasicText(start, style = Type.Body.copy(color = fg), maxLines = 1)
             }
         }
     }

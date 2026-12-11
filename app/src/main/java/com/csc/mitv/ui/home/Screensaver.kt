@@ -64,14 +64,7 @@ import com.csc.mitv.ui.components.diagLayer
 import com.csc.mitv.ui.theme.LocalReducedMotion
 import com.csc.mitv.ui.theme.Motion
 import com.csc.mitv.ui.theme.Type
-import com.csc.mitv.wallpaper.AerialStream
-import com.csc.mitv.wallpaper.Aerial
-import com.csc.mitv.wallpaper.AerialSet
-import androidx.compose.runtime.mutableStateListOf
 import com.csc.mitv.settings.AerialSettings
-import com.csc.mitv.wallpaper.AerialFormats
-import com.csc.mitv.wallpaper.AerialQuality
-import com.csc.mitv.wallpaper.Aerials
 import com.csc.mitv.wallpaper.ScreensaverMode
 import com.csc.mitv.wallpaper.WallpaperKind
 import com.csc.mitv.wallpaper.Wallpapers
@@ -88,24 +81,22 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /**
- * Aerial's screensaver, shown on Home after a few idle minutes, before the firmware's
- * (ad-carrying) one would start. Four kinds, chosen in Personalize:
+ * The screensaver, shown on Home after a few idle minutes, before the firmware's (ad-carrying) one
+ * would start. Three kinds, chosen in Personalize:
  *
- * - Aerial: Apple TV's aerial films, streamed from Apple, with the place named as the camera moves.
  * - Photos: the owner's own photos (the daily ones when there are none), slowly drifting, each
  *   with where it was taken.
  * - Clock: a large clock over the wallpaper, moving once a minute so nothing burns in.
  * - Videos: the owner's local films, uploaded from the phone page, playing silently offline.
  *
- * If the films cannot be reached, Aerial falls back to Photos. Left and right step to the previous
- * or next film or photo, as on Apple TV; see [ScreensaverSkips].
+ * Left and right step to the previous or next photo, as on Apple TV; see [ScreensaverSkips].
  *
- * Until one is chosen the kind follows the wallpaper (Wallpapers.screensaver): aerial films with the
- * aerial wallpaper, photos with a picture, starting from that picture.
+ * Until one is chosen the kind follows the wallpaper: photos with a picture, starting from that
+ * picture; the owner's videos with their video wallpaper.
  *
- * With [carry], Home's own wallpaper carries on as the screensaver: the aerial wallpaper's film
- * already moving behind Home, or its picture beginning to draw in there, before the photos move on
- * from it. Home fades away around it (HomeScreen, whose clock becomes the screensaver's).
+ * With [carry], Home's own video wallpaper carries on as the screensaver, or its picture begins to
+ * draw in there, before the photos move on from it. Home fades away around it (HomeScreen, whose
+ * clock becomes the screensaver's).
  */
 @Composable
 fun Screensaver(visible: Boolean, apps: List<AppEntry>, now: LocalDateTime, skips: ScreensaverSkips, carry: SaverCarry? = null) {
@@ -121,7 +112,6 @@ fun Screensaver(visible: Boolean, apps: List<AppEntry>, now: LocalDateTime, skip
         val held = remember { mutableStateOf(carry) }
         if (visible) held.value = carry
         when (val carried = held.value) {
-            is SaverCarry.Film -> { FilmCarry(carried.film, now, skips.steps); return@AnimatedVisibility }
             is SaverCarry.Video -> {
                 LaunchedEffect(skips.steps) { skips.steps.collect { carried.film.skip(it) } }
                 return@AnimatedVisibility
@@ -129,20 +119,11 @@ fun Screensaver(visible: Boolean, apps: List<AppEntry>, now: LocalDateTime, skip
             is SaverCarry.Still -> { PhotoSaver(now, skips.steps, carried.wallpaper, carried); return@AnimatedVisibility }
             null -> Unit
         }
-        val context = LocalContext.current
-        var aerialFailed by remember { mutableStateOf(false) }
         var videosFailed by remember { mutableStateOf(false) }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             when (Wallpapers.screensaver) {
-                ScreensaverMode.Aerial -> if (aerialFailed) PhotoSaver(now, skips.steps) else AerialSaver(
-                    now, skips.steps, onUnavailable = { aerialFailed = true }, startAt = remember {
-                        // A paused wallpaper film still holds the decoder (one 4K decoder, MiTV-MFTR0).
-                        LiveFilm.onHome?.letDecoderGo()
-                        AerialStart.start(context)
-                    },
-                )
                 ScreensaverMode.Photos -> PhotoSaver(now, skips.steps, remember { Wallpapers.screensaverPicture() })
-                ScreensaverMode.Clock, ScreensaverMode.System, ScreensaverMode.Sleep -> ClockSaver(apps, now)
+                ScreensaverMode.Clock, ScreensaverMode.System -> ClockSaver(apps, now)
                 ScreensaverMode.Videos -> if (videosFailed) PhotoSaver(now, skips.steps) else VideoSaver(skips.steps, leaving = !visible, onUnavailable = { videosFailed = true })
             }
         }
@@ -150,8 +131,8 @@ fun Screensaver(visible: Boolean, apps: List<AppEntry>, now: LocalDateTime, skip
 }
 
 /**
- * Left / right on the remote while the screensaver is up. The host (MainActivity on Home,
- * AerialDream as the system screensaver) offers every key here first; keys not taken here wake.
+ * Left / right on the remote while the screensaver is up. The host (MainActivity on Home) offers
+ * every key here first; keys not taken here wake.
  */
 class ScreensaverSkips {
     private val flow = MutableSharedFlow<Int>(extraBufferCapacity = 8)
@@ -172,9 +153,6 @@ class ScreensaverSkips {
 
 /** What of Home's wallpaper carries on as the screensaver. */
 sealed interface SaverCarry {
-    /** The aerial wallpaper's film, moving on behind Home. */
-    class Film(val film: LiveFilm) : SaverCarry
-
     /** The owner's video wallpaper, moving on behind Home as the screensaver of their videos. */
     class Video(val film: HomeVideo) : SaverCarry
 
@@ -183,119 +161,6 @@ sealed interface SaverCarry {
         /** The photos have moved on over it: Home's picture can stop. */
         var covered by mutableStateOf(false)
     }
-}
-
-/**
- * What a wallpaper's picture is, for the screensaver: where it was taken, else its name. The owner's
- * own photos have no name but "My Photo", which says nothing over the photo itself.
- */
-fun stillCaption(wp: com.csc.mitv.wallpaper.Wallpaper): String? =
-    if (wp.kind == WallpaperKind.Photo) null else wp.caption?.takeIf { it.isNotBlank() } ?: wp.title
-
-/** How long one slow push in (or back out) of a still wallpaper takes. */
-private const val DRAW_IN_MS = 60_000
-
-/** Pushes in and back out, slowly, for as long as the screensaver is up; from 0, the picture as Home has it. */
-suspend fun drawIn(push: Animatable<Float, *>) {
-    while (true) {
-        push.animateTo(1f, tween(DRAW_IN_MS, easing = LinearEasing))
-        push.animateTo(0f, tween(DRAW_IN_MS, easing = LinearEasing))
-    }
-}
-
-/** [image] over the whole screen, [push] (0 to 1) of the way into its slow draw-in: larger by 8%, drifting right. */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDrawingIn(image: ImageBitmap, push: Float, alpha: Float = 1f) {
-    val s = 1f + 0.08f * push
-    // Scaled and moved by the canvas, in fractions of a pixel: placed on whole pixels, the picture
-    // stood still and jumped a pixel every few frames, its edges at different times (it draws in
-    // only 2-3 px a second), and read as a shake (Xiaomi MiTV-MFTR0).
-    val drift = 24.dp.toPx() * push
-    withTransform({
-        translate(left = drift)
-        scale(s, s, center)
-    }) {
-        drawImage(
-            image,
-            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-            alpha = alpha,
-            filterQuality = FilterQuality.Low,
-        )
-    }
-}
-
-/**
- * Whether Home's screensaver carries the wallpaper's own player on rather than starting one of its
- * own: aerials over the aerial wallpaper in its format (not Dolby Vision chosen by hand, which the
- * wallpaper does not play), or the owner's videos over their video wallpaper. Then neither a new
- * player in Home nor the system's dream (a new window, TCL MT5879) comes between them.
- */
-fun saverCarriesWallpaper(context: android.content.Context): Boolean = when {
-    Wallpapers.selectedId == Wallpapers.LIVE -> Wallpapers.screensaver == ScreensaverMode.Aerial && AerialFormats.screensaverCarriesWallpaper(context)
-    Wallpapers.isVideo() -> Wallpapers.screensaver == ScreensaverMode.Videos
-    else -> false
-}
-
-/** Where a screensaver of aerials starts when it cannot carry Home's player on (AerialDream). */
-object AerialStart {
-    /**
-     * Where a screensaver of aerials starts: the film and moment the aerial wallpaper or the last
-     * screensaver left (one spot for both, whatever the wallpaper, so the two are always the same
-     * film), or the day's new film from its start (AerialSet.takeDaily).
-     */
-    fun start(context: android.content.Context): Pair<String, Long>? {
-        AerialSet.takeDaily(context)?.let { film ->
-            DiagLog.i("today's new film ${film.id}")
-            Wallpapers.leaveLiveFilm(film.id, 0L)
-            return film.id to 0L
-        }
-        return LiveFilm.onHome?.spot() ?: Wallpapers.liveSpot()
-    }
-
-    /**
-     * A few seconds before Home's screensaver: where it is to start in another format than the
-     * wallpaper's (Dolby Vision chosen), that start is fetched to disk, at the moment the wallpaper's
-     * film will be at [leadMs] on (AerialStream.prepareStart). The screensaver then starts there.
-     */
-    suspend fun prepareAhead(context: android.content.Context, leadMs: Long) {
-        if (Wallpapers.screensaver != ScreensaverMode.Aerial || AerialFormats.screensaverCarriesWallpaper(context)) return
-        val quality = AerialFormats.forScreensaver(context, overWallpaper = true).let { q ->
-            aerialQualityCap?.takeIf { it.ordinal < q.ordinal } ?: q
-        }
-        val live = LiveFilm.onHome
-        // A new day starts the screensaver on its new film, from the start (start()).
-        val (id, at) = if (AerialSet.due(context)) AerialSet.nextNew(context).id to 0L
-            else live?.spot()?.let { (id, at) -> id to at + if (live.moving) leadMs else 0L } ?: Wallpapers.liveSpot() ?: return
-        val film = Aerials.all(context).firstOrNull { it.id == id } ?: return
-        AerialStream.prepareStart(context, film, quality, aerialsOverHttp, at)
-        // And the frame it starts on, as Home's picture to come back on (issue #1238).
-        if (Wallpapers.selectedId == Wallpapers.LIVE) SaverFrames.prepareAhead(context, id, at)
-    }
-
-    /** A screensaver of aerials of its own is up (Home's or the dream): it moves the wallpaper's spot on. */
-    @Volatile
-    var running = false
-}
-
-/**
- * The aerial wallpaper's film carried on as the screensaver, one shot from Home: the same player,
- * in the wallpaper's own format, through to the films after it. Not with Dolby Vision chosen by hand
- * (AerialFormats.screensaverCarriesWallpaper): these TVs have one 4K decoder, and the switch showed
- * black for 1–3.5 s (Xiaomi MiTV-MFTR0), which only an owner who asked for Dolby Vision should get.
- */
-@Composable
-private fun FilmCarry(film: LiveFilm, now: LocalDateTime, steps: SharedFlow<Int>) {
-    var caption by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(film.film) {
-        while (true) {
-            caption = film.film?.captionAt((film.positionMs / 1000).toInt())
-            delay(1000)
-        }
-    }
-    val context = LocalContext.current
-    LaunchedEffect(steps) { steps.collect { film.skip(context, it) } }
-    // A new day's film comes in as the screensaver starts, over the wallpaper's film (AerialSet).
-    LaunchedEffect(Unit) { if (AerialSet.due(context)) film.skip(context, 1) }
-    Labels(caption, now, showTime = false, shade = false)
 }
 
 /** Where the labels' shade ends at the top and starts at the bottom, of the screen's height. */
@@ -328,7 +193,7 @@ private fun Labels(
     caption: String?,
     now: LocalDateTime,
     showTime: Boolean = true,
-    /** A shade under the labels: over photos. The aerial films are left as they are, as on Home. */
+    /** A shade under the labels: over photos. */
     shade: Boolean = true,
 ) {
     // Fades in where Home's own clock has moved to, as the photos cover it.
@@ -397,10 +262,50 @@ private fun Labels(
 }
 
 /**
- * The screensaver's time, top left or right as Home's clock is (Personalize): Home's clock moves
- * here when the screensaver carries on its film, and from the left it crossed the whole screen to
- * the right, a long slide for a moment that should be quiet (issue #357).
+ * What a wallpaper's picture is, for the screensaver: where it was taken, else its name. The owner's
+ * own photos have no name but "My Photo", which says nothing over the photo itself.
  */
+fun stillCaption(wp: com.csc.mitv.wallpaper.Wallpaper): String? =
+    if (wp.kind == WallpaperKind.Photo) null else wp.caption?.takeIf { it.isNotBlank() } ?: wp.title
+
+/** How long one slow push in (or back out) of a still wallpaper takes. */
+private const val DRAW_IN_MS = 60_000
+
+/** Pushes in and back out, slowly, for as long as the screensaver is up; from 0, the picture as Home has it. */
+suspend fun drawIn(push: Animatable<Float, *>) {
+    while (true) {
+        push.animateTo(1f, tween(DRAW_IN_MS, easing = LinearEasing))
+        push.animateTo(0f, tween(DRAW_IN_MS, easing = LinearEasing))
+    }
+}
+
+/** [image] over the whole screen, [push] (0 to 1) of the way into its slow draw-in: larger by 8%, drifting right. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDrawingIn(image: ImageBitmap, push: Float, alpha: Float = 1f) {
+    val s = 1f + 0.08f * push
+    // Scaled and moved by the canvas, in fractions of a pixel: placed on whole pixels, the picture
+    // stood still and jumped a pixel every few frames, its edges at different times (it draws in
+    // only 2-3 px a second), and read as a shake (Xiaomi MiTV-MFTR0).
+    val drift = 24.dp.toPx() * push
+    withTransform({
+        translate(left = drift)
+        scale(s, s, center)
+    }) {
+        drawImage(
+            image,
+            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+            alpha = alpha,
+            filterQuality = FilterQuality.Low,
+        )
+    }
+}
+
+/**
+ * Whether Home's screensaver carries the wallpaper's own player on rather than starting one of its
+ * own: the owner's videos over their video wallpaper. Then no new player in Home comes between them.
+ */
+fun saverCarriesWallpaper(context: android.content.Context): Boolean =
+    Wallpapers.isVideo() && Wallpapers.screensaver == ScreensaverMode.Videos
+
 /**
  * How far the screensaver's words have wandered from their place: a little, somewhere new every
  * two minutes and eased over seconds, so nothing sits on the same pixels all night (OLED panels,
@@ -423,245 +328,6 @@ private val SaverDriftY = 14.dp
 internal val SaverClockStyle = Type.SmallClock.copy(fontSize = Type.LargeTitle.fontSize * 1.3f, color = Color.White.copy(alpha = 0.92f))
 internal val SaverClockTop = 40.dp
 internal val SaverClockSide = 56.dp
-
-/**
- * Retain the HTTP retry on Android 7+. On Android 5 and 6, AerialStream uses HTTPS with its own
- * Apple root because the system ignores network_security_config and Apple can redirect HTTP to HTTPS.
- */
-private var aerialsOverHttp by mutableStateOf(false)
-
-/**
- * The quality a decoder gave up on, for the rest of the process: the screensaver then starts one
- * step lower. A TV can list a decoder it cannot drive at that size or profile.
- */
-private var aerialQualityCap: AerialQuality? = null
-
-/**
- * [startAt]: the aerial wallpaper's film and moment to begin with, played in the wallpaper's format
- * so it goes on as the wallpaper looked, or in Dolby Vision where chosen (AerialFormats.forScreensaver).
- * Over the aerial wallpaper, the film and moment it is at are the wallpaper's to go on from
- * (Wallpapers.leaveLiveFilm): wallpaper and screensaver are one film in either format (owner,
- * 2026-10-29; until then the Dolby Vision screensaver began on any film whose start was on disk,
- * and Home came back on yet another).
- */
-@Composable
-private fun AerialSaver(
-    now: LocalDateTime,
-    steps: SharedFlow<Int>,
-    onUnavailable: () -> Unit,
-    startAt: Pair<String, Long>? = null,
-) {
-    val context = LocalContext.current
-    var quality by remember {
-        val wanted = AerialFormats.forScreensaver(context, overWallpaper = startAt != null)
-        mutableStateOf(aerialQualityCap?.takeIf { it.ordinal < wanted.ordinal } ?: wanted)
-    }
-    // Where it is goes to the one spot the aerial wallpaper and the next screensaver go on from
-    // (Wallpapers.leaveLiveFilm), whatever the wallpaper is now: switched to the aerial one later,
-    // it begins on this film.
-    val overLive = remember { Wallpapers.selectedId == Wallpapers.LIVE }
-    fun leave(film: String, atMs: Long, persist: Boolean) = Wallpapers.leaveLiveFilm(film, atMs, persist)
-    // The moment fetched ahead (AerialStart.prepareAhead), where it is the wallpaper's within a few
-    // seconds: it plays from disk.
-    @Suppress("NAME_SHADOWING")
-    val startAt = remember {
-        startAt?.let { (id, at) ->
-            AerialStream.prepared?.takeIf { it.film == id && it.quality == quality && kotlin.math.abs(it.atMs - at) < PREPARED_SLACK_MS }
-                ?.let { DiagLog.i("screensaver starts at the moment fetched ahead (${it.atMs - at} ms off)"); id to it.atMs }
-                ?: (id to at)
-        }
-    }
-    // The films kept (AerialSet), from the wallpaper's: the wallpaper plays them in the same order.
-    val films = remember { mutableStateListOf<Aerial>().apply { addAll(AerialSet.playlist(context, startAt?.first)) } }
-    val firstAtMs = remember { startAt?.takeIf { (id, _) -> films.first().id == id }?.second ?: 0L }
-    // Its decoder starts on the film's own surface, not ExoPlayer's placeholder (AerialStream.player).
-    val player = remember { AerialStream.player(context, quality, decodeOnScreen = true) }
-    var index by remember { mutableIntStateOf(0) }
-    var failures by remember { mutableIntStateOf(0) }
-    var playing by remember { mutableStateOf(false) }
-    var caption by remember { mutableStateOf<String?>(null) }
-    // Bumped whenever a film is (re)started, so the stall check below starts over.
-    var attempt by remember { mutableIntStateOf(0) }
-    var shownAny by remember { mutableStateOf(false) }
-    var retried by remember { mutableStateOf(false) }
-    val handler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-    val film = films[index.mod(films.size)]
-
-    // Black veil that lifts once the film is actually moving, and drops when the viewer skips.
-    // Quickly in Dolby Vision: the TV has gone black already as it changed mode, and 1.5 s more of
-    // black on top read as the screensaver being slow to start (owner, 2026-10-29).
-    val liftMs = if (quality == AerialQuality.DolbyVision) DV_LIFT_MS else 1500
-    val veil by animateFloatAsState(if (playing) 0f else 1f, tween(if (playing) liftMs else 400), label = "veil")
-
-    fun load(at: Int, fromMs: Long = 0L) {
-        player.setMediaItems(films.map { AerialStream.mediaItem(it, quality, aerialsOverHttp) }, at, fromMs)
-        player.prepare()
-        player.playWhenReady = true
-    }
-
-    /** The next film kept, after one that would not play. */
-    fun next() {
-        playing = false
-        player.seekToNextMediaItem()
-        if (player.playbackState == Player.STATE_IDLE) player.prepare()
-    }
-
-    /** The viewer's left and right: back to a film kept, or a new one (AerialSet.addNew). */
-    fun skip(step: Int) {
-        if (step < 0) {
-            playing = false
-            player.seekToPreviousMediaItem()
-            if (player.playbackState == Player.STATE_IDLE) player.prepare()
-            return
-        }
-        val new = AerialSet.addNew(context)
-        val at = player.currentMediaItemIndex + 1
-        films.add(at, new)
-        player.addMediaItem(at, AerialStream.mediaItem(new, quality, aerialsOverHttp))
-        playing = false
-        player.seekTo(at, 0L)
-        if (player.playbackState == Player.STATE_IDLE) player.prepare()
-    }
-
-    DisposableEffect(player) {
-        val opened = SystemClock.elapsedRealtime()
-        val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() {
-                if (!playing) {
-                    DiagLog.i("first frame of ${player.currentMediaItem?.mediaId} after ${SystemClock.elapsedRealtime() - opened} ms")
-                    SystemScreensaver.dreamFirstFrame()?.let { MainActivity.dreamShowedAfter(context, it) }
-                }
-                playing = true
-                shownAny = true
-                failures = 0
-            }
-
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) DiagLog.i("${mediaItem?.mediaId} starts over (kept film)")
-                index = player.currentMediaItemIndex
-                attempt++
-                // A film that simply ended hands over to the next one, already loaded, without a gap.
-                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) playing = false
-            }
-
-            override fun onPlayerError(error: PlaybackException) {
-                DiagLog.i("aerial film failed (${error.errorCodeName}): ${player.currentMediaItem?.localConfiguration?.uri}")
-                playing = false
-                // Before anything has shown, the decoder may still be held by Home's wallpaper film,
-                // which is let go as Home goes behind the dream (TCL MT5879): once more at this
-                // quality, a moment later, before going lower for good.
-                if (!shownAny && !retried && error.errorCode in DECODER_ERRORS) {
-                    retried = true
-                    DiagLog.i("trying ${quality.key} again in $RETRY_MS ms")
-                    handler.postDelayed({ load(player.currentMediaItemIndex, if (player.currentMediaItemIndex == 0) firstAtMs else 0L) }, RETRY_MS)
-                    attempt++
-                    return
-                }
-                // The decoder could not play this quality: the same film one step lower.
-                if (quality != AerialQuality.Hd && error.errorCode in DECODER_ERRORS) {
-                    aerialQualityCap = AerialFormats.lower(quality)
-                    quality = AerialFormats.lower(quality)
-                    load(player.currentMediaItemIndex)
-                    attempt++
-                    return
-                }
-                if (!aerialsOverHttp && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    aerialsOverHttp = true
-                    load(player.currentMediaItemIndex)
-                } else {
-                    failures++
-                    next()
-                }
-                attempt++
-            }
-        }
-        player.addListener(listener)
-        load(0, firstAtMs)
-        AerialStart.running = true
-        onDispose {
-            AerialStart.running = false
-            if (shownAny) player.currentMediaItem?.mediaId?.let { leave(it, player.currentPosition, persist = true) }
-            handler.removeCallbacksAndMessages(null)
-            player.removeListener(listener)
-            player.release()
-        }
-    }
-
-    LaunchedEffect(index) {
-        caption = null
-        var ticks = 0
-        while (true) {
-            delay(1000)
-            if (!playing) continue
-            caption = film.captionAt((player.currentPosition / 1000).toInt())
-            // Every second in memory, so Home comes back on this moment; to prefs now and then, for
-            // a process that ends under the screensaver.
-            leave(film.id, player.currentPosition, persist = ticks++ % 30 == 0)
-        }
-    }
-    LaunchedEffect(steps) {
-        steps.collect { step ->
-            // Right always brings a new film; left needs another to go back to.
-            if (step < 0 && films.size < 2) return@collect
-            skip(step)
-        }
-    }
-    // A film the CDN serves slowly is passed over rather than waited for.
-    LaunchedEffect(attempt, playing) {
-        if (playing) return@LaunchedEffect
-        delay(STALL_MS)
-        DiagLog.i("no picture from ${player.currentMediaItem?.mediaId} after $STALL_MS ms; next film")
-        failures++
-        // Nothing has played at all this time: Apple's CDN is out of reach. Hand over to the photo
-        // screensaver after two films rather than three, so the screen is not black for long
-        // (Sony A8G and X90J, TCL 65S515D, issue #20).
-        if (!shownAny && failures >= 2) onUnavailable() else next()
-    }
-    LaunchedEffect(failures) {
-        if (failures >= 3) onUnavailable()
-    }
-    // While a film plays, get the next screensaver's first film ready on disk.
-    // And the index of this film in the wallpaper's format, where that is another: Home goes on
-    // from this moment with one request to Apple.
-    LaunchedEffect(playing, index) {
-        val home = AerialFormats.forWallpaper(context)
-        if (playing && overLive && home != quality) AerialStream.prepareSeek(context, film, home, aerialsOverHttp)
-    }
-
-    // A picture wallpaper is not carried into the aerial screensaver: the two cannot blend (another
-    // plane, Dolby Vision or HDR on the film), and holding the picture until the film moved kept
-    // Home's wallpaper on screen for seconds (Xiaomi MiTV-MFTR0, 1.61 to 1.63).
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { ctx ->
-            FilmSlot(ctx).also {
-                it.surface.holder.addCallback(object : SurfaceHolder.Callback {
-                    override fun surfaceCreated(holder: SurfaceHolder) = DiagLog.i("film surface created")
-                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
-                    override fun surfaceDestroyed(holder: SurfaceHolder) = DiagLog.i("film surface destroyed")
-                })
-                player.setVideoSurfaceView(it.surface)
-            }
-        },
-        onRelease = { player.clearVideoSurfaceView(it.surface) },
-    )
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = veil }.background(Color.Black))
-    Labels(if (playing) caption ?: film.captionAt(((if (index == 0) firstAtMs else 0L) / 1000).toInt()) else null, now, shade = false)
-}
-
-/** How quickly the black lifts off a Dolby Vision film once it moves. */
-private const val DV_LIFT_MS = 400
-
-/** How far from the wallpaper's moment a start fetched ahead may be and still be used. */
-private const val PREPARED_SLACK_MS = 6_000L
-
-/** How long before a film whose decoder would not open is tried once more at the same quality. */
-private const val RETRY_MS = 1_500L
-
-/** How long a film may take to show its first frame before the next one is tried. */
-private const val STALL_MS = 8_000L
-
-private val DECODER_ERRORS = PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
 
 @Composable
 private fun PhotoSaver(

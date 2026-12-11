@@ -8,7 +8,6 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.util.Log
 import com.csc.mitv.R
-import com.csc.mitv.guard.HomeGuardService
 import com.csc.mitv.system.TvSource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -358,21 +357,10 @@ object AppCatalog {
     /**
      * The TV's own launcher, which some firmwares declare only as a Home: TCL's com.tcl.cyberui
      * (雷鸟, MT5879) has no launcher entry at all, and the maker's content (欢网 membership) is
-     * only there (issues #110, #98). The ones Home Guard keeps away while it runs, else the other
-     * Homes that are not fallbacks. Opening the tile goes through HomeGuardService.openStockLauncher,
-     * so the guard leaves it in front until Aerial is back. Launchers with an entry of their own
-     * (Xiaomi's PatchWall) keep that one.
+     * only there (issues #110, #98). The Homes that are not fallbacks. Launchers with an entry of
+     * their own (Xiaomi's PatchWall) keep that one.
      */
     private fun stockLaunchers(pm: PackageManager): List<ActivityInfo> {
-        val guarded = HomeGuardService.stockHomes()
-        if (guarded != null) {
-            return guarded.mapNotNull { (pkg, classes) ->
-                classes.firstNotNullOfOrNull { cls ->
-                    runCatching { pm.getActivityInfo(ComponentName(pkg, cls), 0) }.getOrNull()
-                        ?.takeIf { it.exported && it.isEnabled && it.applicationInfo.enabled }
-                }
-            }
-        }
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .filter { it.priority >= 0 && it.activityInfo.exported }
             .map { it.activityInfo }

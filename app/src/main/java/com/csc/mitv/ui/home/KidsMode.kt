@@ -48,8 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.csc.mitv.R
 import com.csc.mitv.apps.AppEntry
-import com.csc.mitv.guard.HomeGuardService
-import com.csc.mitv.guard.KidsWatch
+import com.csc.mitv.settings.KidsWatch
 import com.csc.mitv.settings.KidsLock
 import com.csc.mitv.settings.KidsTime
 import com.csc.mitv.settings.Restricted
@@ -133,7 +132,6 @@ private fun SetupSettings(hasApps: Boolean, onStart: () -> Unit, modifier: Modif
     var note by remember { mutableStateOf<String?>(null) }
     val kids = Restricted.kind == RestrictedKind.Kids
     val rules = Restricted.rules
-    val guard = HomeGuardService.isRunning
     Column(modifier.verticalScroll(rememberScrollState())) {
         BasicText(stringResource(R.string.kids_title), style = Type.LargeTitle)
         BasicText(stringResource(R.string.kids_hint), style = Type.Callout, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
@@ -149,7 +147,7 @@ private fun SetupSettings(hasApps: Boolean, onStart: () -> Unit, modifier: Modif
                     if (kids) { Restricted.chooseKind(RestrictedKind.Elders); Restricted.chooseBlockOthers(false) }
                 }
             }
-            SetupRow(R.string.kids_block, stringResource(if (guard) R.string.kids_block_hint else R.string.kids_block_no_guard), { note = it }) {
+            SetupRow(R.string.kids_block, stringResource(R.string.kids_block_hint), { note = it }) {
                 SmallChip(stringResource(R.string.kids_block_on), Restricted.blockOthers) { Restricted.chooseBlockOthers(true) }
                 SmallChip(stringResource(R.string.kids_block_off), !Restricted.blockOthers) { Restricted.chooseBlockOthers(false) }
             }

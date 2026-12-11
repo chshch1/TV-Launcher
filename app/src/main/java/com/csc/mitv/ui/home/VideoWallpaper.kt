@@ -32,8 +32,8 @@ import com.csc.mitv.ui.components.FilmSlot
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.system.DiagLog
 import com.csc.mitv.ui.theme.Motion
-import com.csc.mitv.wallpaper.AerialStream
 import com.csc.mitv.wallpaper.ScreensaverVideos
+import com.csc.mitv.wallpaper.VideoFrames
 import com.csc.mitv.wallpaper.Wallpapers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -442,14 +442,14 @@ private const val SHAPE_SLACK = 0.02f
 
 /**
  * The key frame of the owner's video [id] nearest [atMs] at [w]×[h], with its own moment, decoded
- * in the app (AerialStream.keyFrameOfFile); null where it cannot be (not MP4, not H.264 or HEVC,
+ * in the app (VideoFrames.keyFrameOfFile); null where it cannot be (not MP4, not H.264 or HEVC,
  * no software decoder, a green frame).
  */
 internal suspend fun keyFrameOfVideo(context: android.content.Context, id: String, atMs: Long, w: Int, h: Int): Pair<Bitmap, Long>? {
     val film = withContext(Dispatchers.IO) { ScreensaverVideos.all(context).firstOrNull { it.id == id } } ?: return null
     val started = android.os.SystemClock.elapsedRealtime()
     val frame = try {
-        withTimeoutOrNull(VIDEO_KEY_FRAME_MS) { AerialStream.keyFrameOfFile(film.file, id, atMs, w, h) }
+        withTimeoutOrNull(VIDEO_KEY_FRAME_MS) { VideoFrames.keyFrameOfFile(film.file, id, atMs, w, h) }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Throwable) {
@@ -460,8 +460,7 @@ internal suspend fun keyFrameOfVideo(context: android.content.Context, id: Strin
         return null
     }
     DiagLog.i("video wallpaper key frame decoded in the app in ${android.os.SystemClock.elapsedRealtime() - started} ms (${frame.codec} ${frame.decodeMs} ms, ${frame.timeMs - atMs} ms off)")
-    // Green as a lost colour plane reads (see LiveWallpaper's keyFrameDecodedInApp); a dark frame
-    // of a night film is the film's own.
+    // Green as a lost colour plane reads; a dark frame of a night film is the film's own.
     if (unreadable(frame.bitmap) == "green") {
         DiagLog.i("video wallpaper decoded frame is green; not used")
         return null

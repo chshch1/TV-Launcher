@@ -6,7 +6,6 @@ import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
-import com.csc.mitv.dream.AerialDream
 
 /**
  * The TV's own screensaver: Android's dream where the firmware uses it (TCL, most Android TVs), or
@@ -23,15 +22,11 @@ object SystemScreensaver {
     /** Android's dream that starts on demand (what "Start now" in Android's settings opens). */
     private val SOMNAMBULATOR = ComponentName("com.android.systemui", "com.android.systemui.Somnambulator")
 
-    private fun dreamsOn(context: Context) =
+    fun dreamsOn(context: Context) =
         runCatching { Settings.Secure.getInt(context.contentResolver, "screensaver_enabled", 0) == 1 }.getOrDefault(false)
 
     private fun component(context: Context): String =
         runCatching { Settings.Secure.getString(context.contentResolver, COMPONENTS) }.getOrNull().orEmpty()
-
-    /** Aerial's own dream is the TV's screensaver (tools/install.sh sets it where dreams are on). */
-    fun isAerials(context: Context): Boolean =
-        dreamsOn(context) && component(context).split(',').firstOrNull() == ComponentName(context, AerialDream::class.java).flattenToString()
 
     /** The dream the firmware came with, or null where it has none on record. */
     fun firmwareDream(context: Context): String? =

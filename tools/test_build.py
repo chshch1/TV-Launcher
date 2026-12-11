@@ -9,15 +9,13 @@ SCRIPT = Path(os.environ.get('INSTALL_SCRIPT', Path(__file__).with_name('install
 
 
 class BuildFailureTest(unittest.TestCase):
-    def run_build(self, flavor, status):
+    def run_build(self, status):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root/'tools').mkdir()
             script = root/'tools/install.sh'
             script.write_bytes(SCRIPT.read_bytes())
-            apk = ('app/build/outputs/apk/{0}/release/MiTV-guard.apk' if flavor == 'guard'
-                   else 'app/build/outputs/apk/{0}/release/MiTV.apk').format(flavor)
-            artifact = root/apk
+            artifact = root/'app/build/outputs/apk/release/MiTV.apk'
             artifact.parent.mkdir(parents=True)
             artifact.write_bytes(b'old artifact')
             scripts = {
@@ -57,33 +55,29 @@ esac
             env.pop('BASHOPTS', None)
             env.pop('BASH_ENV', None)
             env.pop('POSIXLY_CORRECT', None)
-            result = subprocess.run(['bash', str(script), flavor], env=env,
+            result = subprocess.run(['bash', str(script)], env=env,
                                     capture_output=True, text=True, timeout=5)
             return result, (root/'calls').read_text(), artifact.read_bytes(), (
                 (root/'installed').read_bytes() if (root/'installed').exists() else None)
 
     def test_failed_build_never_installs_existing_apk(self):
-        for flavor in ('standard', 'guard'):
-            with self.subTest(flavor=flavor):
-                result, calls, artifact, installed = self.run_build(flavor, 42)
-                self.assertEqual(result.returncode, 42, result.stderr)
-                self.assertIn('Build failed (fixture)', result.stderr)
-                self.assertNotIn('adb install ', calls)
-                self.assertNotIn('adb push ', calls)
-                self.assertNotIn('adb shell pm grant ', calls)
-                self.assertIsNone(installed)
-                self.assertEqual(artifact, b'old artifact')
+        result, calls, artifact, installed = self.run_build(42)
+        self.assertEqual(result.returncode, 42, result.stderr)
+        self.assertIn('Build failed (fixture)', result.stderr)
+        self.assertNotIn('adb install ', calls)
+        self.assertNotIn('adb push ', calls)
+        self.assertNotIn('adb shell pm grant ', calls)
+        self.assertIsNone(installed)
+        self.assertEqual(artifact, b'old artifact')
 
     def test_successful_build_uses_new_artifact(self):
-        for flavor in ('standard', 'guard'):
-            with self.subTest(flavor=flavor):
-                result, calls, artifact, installed = self.run_build(flavor, 0)
-                task = 'assemble'+flavor.title()+'Release'
-                self.assertIn('gradle -q --console=plain '+task, calls)
-                self.assertIn('adb install -r ', calls)
-                self.assertEqual(installed, b'new artifact')
-                self.assertEqual(artifact, b'new artifact')
-                self.assertIn('INSTALL_FAILED_INVALID_APK', result.stdout+result.stderr)
+        result, calls, artifact, installed = self.run_build(0)
+        self.assertIn('gradle -q --console=plain assembleRelease', calls)
+        self.assertIn('adb install -r ', calls)
+        self.assertEqual(installed, b'new artifact')
+        self.assertEqual(artifact, b'new artifact')
+        self.assertIn('INSTALL_FAILED_INVALID_APK', result.stdout+result.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

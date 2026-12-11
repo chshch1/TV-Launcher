@@ -19,7 +19,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import com.csc.mitv.BuildConfig
 import com.csc.mitv.R
-import com.csc.mitv.guard.HomeGuardService
 
 /**
  * What the system tells Aerial: network, volume, whether Aerial is Home, the settings pages and the
@@ -72,7 +71,7 @@ data class TvSource(
     val xiaomiInput: Int? get() = intent.takeIf { it.component?.packageName == SystemProbe.XIAOMI_PLAYER && it.hasExtra("input") }?.getIntExtra("input", 0)
 }
 
-enum class HomeStatus { Default, Guarded, NotDefault }
+enum class HomeStatus { Default, NotDefault }
 
 object SystemProbe {
 
@@ -218,7 +217,6 @@ object SystemProbe {
         )?.activityInfo?.packageName
         return when {
             resolved == context.packageName -> HomeStatus.Default
-            HomeGuardService.isRunning -> HomeStatus.Guarded
             else -> HomeStatus.NotDefault
         }
     }
@@ -267,18 +265,11 @@ object SystemProbe {
         )
 
     /**
-     * Where a viewer who installed only the APK (from a USB stick, issue #213) can make Aerial Home
-     * without a computer, or null where the TV has no such page: Accessibility for Home Guard (Xiaomi
-     * MiTV-MFTR0 has it), the Home picker (only the standard build is a Home; Xiaomi's firmware
-     * ignores the choice), and notification access, which brings Aerial back after a standby kill.
+     * Where a viewer who installed only the APK (from a USB stick, issue #213) can make Home the
+     * TV's launcher without a computer, or null where the TV has no such page.
      */
-    fun guardSettingsIntent(context: Context): Intent? = resolvable(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-
     fun homeSettingsIntent(context: Context): Intent? =
-        if (BuildConfig.FLAVOR == "standard") resolvable(context, Intent(Settings.ACTION_HOME_SETTINGS)) else null
-
-    fun revivalSettingsIntent(context: Context): Intent? =
-        resolvable(context, Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
+        resolvable(context, Intent(Settings.ACTION_HOME_SETTINGS))
 
     private fun resolvable(context: Context, intent: Intent): Intent? =
         intent.takeIf { startable(context, it) }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

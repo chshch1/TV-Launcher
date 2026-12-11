@@ -103,7 +103,6 @@ set +e
   echo '```'
   echo "accessibility (bound):"
   sh_ dumpsys accessibility | grep -E "label=|Bound services|Enabled services" | sed -E 's/^ *//' | cut -c1-300 | head -20 | mask
-  echo "notification listener: $(sh_ dumpsys notification | grep -c "$PKG/$PKG.guard.RevivalListener") mentions"
   echo '```'
 
   echo
@@ -123,7 +122,7 @@ set +e
   # Aerial's own tags, and the system services' lines about Aerial (kills, bindings, installs).
   # Only these tags: other apps log all sorts about a package (Xiaomi's store logs the app list).
   sh_ logcat -d -v time -t 8000 \
-    | grep -E " [VDIWEF]/(Aerial(Guard|Diag|Updates|Stream|Wallpaper|KonkaSources)|AndroidRuntime)\(| [VDIWEF]/(ActivityManager|ActivityTaskManager|NotificationListeners|AccessibilityManagerService|PackageManager|PackageInstaller)\(.*$PKG" \
+    | grep -E " [VDIWEF]/(Aerial(Diag|Updates|Wallpaper|Glass)|AndroidRuntime)\(| [VDIWEF]/(ActivityManager|ActivityTaskManager|PackageManager|PackageInstaller)\(.*$PKG" \
     | cut -c1-400 | tail -n 250 | mask
   echo '```'
   echo

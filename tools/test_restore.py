@@ -6,13 +6,10 @@ import tempfile
 import unittest
 
 SCRIPT = Path(os.environ.get('RESTORE_SCRIPT', Path(__file__).with_name('restore.sh'))).resolve()
-LISTENER = 'com.csc.mitv/com.csc.mitv.guard.RevivalListener'
-OTHER = 'org.example.first/org.example.first.Listener'
-ANOTHER = 'org.example.second/org.example.second.Listener'
 
 
-class RestoreListenerTest(unittest.TestCase):
-    def run_restore(self, listeners, cmd_status=127, vt_saved='', boot_source_saved=''):
+class RestoreTest(unittest.TestCase):
+    def run_restore(self, patchwall='1', arg=None):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             log = root / 'calls'
@@ -21,38 +18,27 @@ class RestoreListenerTest(unittest.TestCase):
 printf '%s\\n' "$*" >> "$CALL_LOG"
 case "$*" in
   connect*) echo connected ;;
-  'shell cmd notification disallow_listener '*) exit "$CMD_STATUS" ;;
-  'shell settings get secure enabled_notification_listeners') printf '%s\\n' "$LISTENERS" ;;
-  'shell settings get secure screensaver_components') echo org.example/.Screensaver ;;
-  'shell settings get secure enabled_accessibility_services') echo com.csc.mitv/com.csc.mitv.guard.HomeGuardService ;;
-  'shell settings get global aerial_vt_home_pkg') echo "${VT_SAVED:-null}" ;;
-  'shell settings get global aerial_boot_source_pkg') echo "${BOOT_SOURCE_SAVED:-null}" ;;
-  "shell setprop persist.sys.boot.source_pkg ''") ;;
-  "shell setprop persist.vt.use_home_pkg ''") ;;
-  'shell settings get global aerial_boot_app_componentname') echo null ;;
-  'shell settings get system boot_app_componentname') echo null ;;
-  'shell getprop persist.vt.use_home_pkg') ;;
-  'shell pm path com.mitv.tvhome') exit 1 ;;
-  'shell cmd role remove-role-holder '*) exit "$CMD_STATUS" ;;
+  'shell pm path com.mitv.tvhome') [ -n "$PATCHWALL" ] && echo package:/system/app/tvhome.apk ;;
+  'shell pm path com.csc.mitv') echo package:/data/app/base.apk ;;
+  uninstall*) ;;
   'shell cmd package resolve-activity '*) echo org.example/.Home ;;
-  'shell am broadcast '*|'shell pm revoke '*|'shell appops set '*|'shell am force-stop '*|\
-  'shell settings delete '*|'shell settings put '*|'shell input keyevent KEYCODE_HOME') ;;
+  'shell cmd role remove-role-holder '*|'shell cmd package set-home-activity '*|'shell pm revoke '*|\
+  'shell appops set '*|'shell am force-stop '*|'shell input keyevent KEYCODE_HOME') ;;
   *) echo "unexpected adb: $*" >&2; exit 99 ;;
 esac
 ''')
             adb.chmod(0o755)
             env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH'],
-                       TV='example.invalid', CALL_LOG=str(log),
-                       LISTENERS=listeners, CMD_STATUS=str(cmd_status), VT_SAVED=vt_saved,
-                       BOOT_SOURCE_SAVED=boot_source_saved)
+                       TV='example.invalid', CALL_LOG=str(log), PATCHWALL=patchwall)
             for name in ('SHELLOPTS', 'BASHOPTS', 'BASH_ENV', 'POSIXLY_CORRECT'):
                 env.pop(name, None)
-            result = subprocess.run(['bash', str(SCRIPT)], env=env,
-                                    capture_output=True, text=True, timeout=5)
+            cmd = ['bash', str(SCRIPT)] + ([arg] if arg else [])
+            result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=10)
             return result, log.read_text().splitlines()
 
     def assert_restored(self, result, calls):
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('shell cmd role remove-role-holder --user 0 android.app.role.HOME com.csc.mitv', calls)
         self.assertIn('shell pm revoke com.csc.mitv android.permission.WRITE_SECURE_SETTINGS', calls)
         self.assertIn('shell am force-stop com.csc.mitv', calls)
         self.assertIn('shell input keyevent KEYCODE_HOME', calls)
@@ -60,48 +46,27 @@ esac
         self.assertNotIn('unexpected adb:', result.stderr)
         self.assertFalse(any(call.startswith('uninstall ') for call in calls))
 
-    def test_sole_listener_is_deleted_when_cmd_is_unavailable(self):
-        result, calls = self.run_restore(LISTENER)
+    def test_home_goes_back_and_nothing_is_uninstalled(self):
+        result, calls = self.run_restore()
         self.assert_restored(result, calls)
-        self.assertIn('shell settings delete secure enabled_notification_listeners', calls)
-        self.assertFalse(any(call.startswith('shell settings put secure enabled_notification_listeners ') for call in calls))
+        self.assertIn('shell cmd package set-home-activity --user 0 com.mitv.tvhome/.MainActivityUserMode', calls)
+        self.assertIn('Home is PatchWall again', result.stdout)
 
-    def test_other_listeners_keep_their_order(self):
-        for listeners in (':'.join((LISTENER, OTHER, ANOTHER)),
-                          ':'.join((OTHER, LISTENER, ANOTHER)),
-                          ':'.join((OTHER, ANOTHER, LISTENER))):
-            with self.subTest(listeners=listeners):
-                result, calls = self.run_restore(listeners)
-                self.assert_restored(result, calls)
-                self.assertIn('shell settings put secure enabled_notification_listeners ' + OTHER + ':' + ANOTHER, calls)
-                self.assertNotIn('shell settings delete secure enabled_notification_listeners', calls)
+    def test_uninstall_flag_removes_the_app(self):
+        result, calls = self.run_restore(arg='--uninstall')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('uninstall com.csc.mitv', calls)
 
-    def test_vidaa_home_property_that_was_empty_is_emptied(self):
-        # Issue #1679: install.sh kept "-" for a persist.vt.use_home_pkg that was empty.
-        result, calls = self.run_restore(LISTENER, vt_saved='-')
+    def test_non_xiaomi_tv_is_not_touched_beyond_the_role(self):
+        result, calls = self.run_restore(patchwall='')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(any('set-home-activity' in call for call in calls))
+
+    def test_no_guard_leftovers_are_handled(self):
+        result, calls = self.run_restore()
         self.assert_restored(result, calls)
-        self.assertIn("shell setprop persist.vt.use_home_pkg ''", calls)
-        self.assertIn('shell settings delete global aerial_vt_home_pkg', calls)
-
-    def test_vidaa_boot_source_set_by_install_is_emptied(self):
-        # Issues #1274 #1495 #1727: install.sh set persist.sys.boot.source_pkg where it was empty.
-        result, calls = self.run_restore(LISTENER, boot_source_saved='-')
-        self.assert_restored(result, calls)
-        self.assertIn("shell setprop persist.sys.boot.source_pkg ''", calls)
-        self.assertIn('shell settings delete global aerial_boot_source_pkg', calls)
-
-    def test_absent_listener_does_not_change_the_setting(self):
-        for listeners in (OTHER, 'null', ''):
-            with self.subTest(listeners=listeners):
-                result, calls = self.run_restore(listeners)
-                self.assert_restored(result, calls)
-                self.assertFalse(any(call.startswith('shell settings put secure enabled_notification_listeners ') for call in calls))
-                self.assertNotIn('shell settings delete secure enabled_notification_listeners', calls)
-
-    def test_successful_disallow_with_empty_setting_still_restores(self):
-        result, calls = self.run_restore('null', cmd_status=0)
-        self.assert_restored(result, calls)
-        self.assertNotIn('shell settings delete secure enabled_notification_listeners', calls)
+        for gone in ('accessibility', 'notification', 'screensaver', 'setprop', 'broadcast'):
+            self.assertFalse(any(gone in call for call in calls), gone)
 
 
 if __name__ == '__main__':

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">小米桌面</string>
-    <string name="guard_name">Aerial Home Guard</string>
-    <string name="guard_description">Keeps Aerial as your home screen on TVs that do not let you change it. Reads no screen content.</string>
 
     <string name="greeting_morning">Good morning</string>
     <string name="greeting_afternoon">Good afternoon</string>
@@ -16,15 +14,10 @@
     <string name="cc_muted">Muted</string>
     <string name="cc_volume_external">On the sound system</string>
     <string name="cc_home_default">Aerial is your home screen</string>
-    <string name="cc_home_guarded">Home Guard is on</string>
     <string name="cc_home_not_default">Not the default home screen</string>
     <string name="cc_setup_title">Make Aerial Your Home Screen</string>
     <string name="cc_setup_body">Installed from the APK alone, Aerial opens, but Home, power-on and wake still go to the old launcher.</string>
-    <string name="cc_setup_guard">Turn On Home Guard</string>
-    <string name="cc_setup_guard_where">Accessibility</string>
     <string name="cc_setup_home">Choose the Default Home App</string>
-    <string name="cc_setup_revival">Return After Standby</string>
-    <string name="cc_setup_revival_where">Notification access</string>
     <string name="cc_setup_scan">Or set it all up with a computer (recommended)</string>
     <string name="cc_setup_scan_hint">Scan with your phone for this TV\'s command and a prompt for an AI agent.</string>
     <string name="cc_back">Back</string>
@@ -88,7 +81,6 @@
     <string name="wx_snow">Snow</string>
     <string name="wx_thunder">Thunderstorm</string>
     <string name="wp_daily_latest">Daily Photo</string>
-    <string name="wp_live">Moving aerial films. They play while Home is on the top row (either row in two rows) and stop on the frame showing when you go further down to the apps, which stays as the picture; the next film picks up from there.</string>
     <string name="wp_photos_rotate">My Photos, in Turn</string>
     <string name="wp_daily_note">Bing\'s photo of the day, changing to the new one every day.</string>
     <string name="wp_photos_rotate_note">Your photos in turn, the next one each day, or as often as you choose below.</string>
@@ -98,8 +90,7 @@
     <string name="wp_photo_note">Your photo. Scan the code on the right to send more from your phone.</string>
     <string name="wp_auto_note">Light taken from the selected app\'s artwork.</string>
     <string name="wp_screensaver">Screensaver</string>
-    <string name="ss_follow_hint">Not chosen yet, so it follows the wallpaper: aerial films with the aerial wallpaper, photos with a picture, starting from that picture. Choose one to keep it.</string>
-    <string name="ss_aerial">Aerial</string>
+    <string name="ss_follow_hint">Not chosen yet, so it follows the wallpaper: the owner\'s videos with their video wallpaper, photos with a picture, starting from that picture. Choose one to keep it.</string>
     <string name="ss_photos">Photos</string>
     <string name="ss_clock">Clock</string>
     <string name="wp_phone_title">Set up from a phone or computer</string>
@@ -117,13 +108,6 @@
     <string name="ss_back_on">Starts It</string>
     <string name="ss_back_off">Does Nothing</string>
     <string name="ss_back_choice_hint">What Back does on the top row of Home. Turn it off if it gets pressed by accident; the screensaver still starts on its own.</string>
-    <string name="ss_quality">Aerial Quality</string>
-    <string name="ss_quality_hint">Auto plays the best this TV can show: 4K Dolby Vision, 4K or 1080p. Over the aerial wallpaper the screensaver goes on in the wallpaper\'s format, without a blink; with 4K Dolby Vision chosen it switches to Dolby Vision, and the TV may go black for a moment. 4K Dolby Vision needs about 25 Mbps; choose 1080p if films often skip.</string>
-    <string name="ss_quality_auto">Auto</string>
-    <string name="ss_quality_hd">1080p</string>
-    <string name="ss_quality_uhd">4K</string>
-    <string name="ss_quality_dv">4K Dolby Vision</string>
-    <string name="ss_aerial_keeps">Aerial keeps the last %2$d films on the TV (up to %1$s); wallpaper and screensaver play them in turn, with a new one each day. In the screensaver, right brings a new film, left goes back.</string>
     <string name="st_focus_style">Focus Style</string>
     <string name="st_home_layout">Home Screen</string>
     <string name="st_layout">Layout</string>
@@ -154,10 +138,9 @@
     <string name="st_plate_glass">Glass</string>
     <string name="st_plate_none">None</string>
     <string name="st_sounds">Sounds</string>
-    <string name="st_sounds_hint">A sound as focus moves, and on select and Back, as on Apple TV.</string>
-    <string name="st_sounds_tv_hint">The TV\'s own key sounds, as in its menus. Silent if key sounds are off in the TV\'s settings: choose Aerial then.</string>
+    <string name="st_sounds_hint">A sound as focus moves, and on select and Back.</string>
+    <string name="st_sounds_tv_hint">The TV\'s own key sounds, as in its menus. Silent if key sounds are off in the TV\'s settings: choose Mi then.</string>
     <string name="st_sounds_tv">TV</string>
-    <string name="st_sounds_aerial">Aerial</string>
     <string name="st_on">On</string>
     <string name="st_off">Off</string>
     <string name="st_hidden_apps">Hidden Apps</string>
@@ -261,18 +244,18 @@
     <string name="ss_videos_hint">Add MP4 or MOV films from the phone page. Plays offline; photos are shown when no film can play.</string>
     <string name="ss_system">System</string>
     <string name="ss_system_hint">The TV\'s own screensaver, as it came with the TV (Xiaomi\'s pictures, for one). Aerial shows none of its own.</string>
-    <string name="wp_videos_note">Your own videos, sent from the phone, silent and one after another. They move like the aerial films and stop on the frame showing.</string>
+    <string name="wp_videos_note">Your own videos, sent from the phone, silent and one after another. They stop on the frame showing when Home goes further down to the apps.</string>
     <string name="wp_videos_rotate">My Videos, In Turn</string>
-    <string name="wp_video_note">Your own video, sent from the phone, silent and on a loop. It moves like the aerial films and stops on the frame showing.</string>
+    <string name="wp_video_note">Your own video, sent from the phone, silent and on a loop. It stops on the frame showing when Home goes further down to the apps.</string>
     <string name="wp_source_note">This input\'s live picture behind Home, without sound; open the input for sound. Going down to the apps, it gives way to a frosted background. A dark picture shows while the input has nothing to show.</string>
     <string name="st_play">Playing</string>
     <string name="st_play_still">When still</string>
     <string name="st_play_always">Always</string>
     <string name="st_play_hint">When still: after 10 seconds on the top row (either row in two rows); a key stops it. Always: keys do not stop it, and it is shaded a little; it stops when you go further down to the apps.</string>
     <string name="ss_show_time">Time</string>
-    <string name="ss_show_time_hint">The time over the aerial and photo screensavers. The time and place name move a little now and then, so nothing stays on the same pixels.</string>
+    <string name="ss_show_time_hint">The time over the photo screensaver. The time and place name move a little now and then, so nothing stays on the same pixels.</string>
     <string name="ss_show_caption">Place</string>
-    <string name="ss_show_caption_hint">The place name bottom left on the aerial screensaver, and the picture\'s title on the photo screensaver.</string>
+    <string name="ss_show_caption_hint">The picture\'s title on the photo screensaver.</string>
 
     <!-- Kids and Elders mode (settings/Restricted) -->
     <string name="kids_title">Kids and Elders</string>
@@ -286,7 +269,6 @@
     <string name="kids_block_on">Keep Away</string>
     <string name="kids_block_off">Let Through</string>
     <string name="kids_block_hint">An app not picked here, opened by a key on the remote, the voice assistant or another app, goes straight back to Home.</string>
-    <string name="kids_block_no_guard">Home Guard is not on for this TV: Home shows only the apps picked, but apps opened another way cannot be kept away.</string>
     <string name="kids_weekday">Weekdays</string>
     <string name="kids_weekend">Weekends</string>
     <string name="kids_minutes_hint">Minutes a day in apps and inputs; time on Home does not count. Any number can be set on the phone page.</string>
@@ -333,7 +315,6 @@
     <string name="cc_about_update">Software Update</string>
     <string name="cc_about_latest">Up to Date</string>
     <string name="cc_about_version">Version %1$s</string>
-    <string name="ss_sleep">Standby</string>
-    <string name="ss_sleep_hint">No screensaver: when the time comes, the TV goes to standby, as with its power button. Many TVs then wake only with the power button.</string>
     <string name="cc_update_to">Update to %1$s</string>
+    <string name="st_sounds_mi">Mi</string>
 </resources>

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guard_name">Aerial Home Guard</string>
-    <string name="guard_description">Басты экранды өзгертуге болмайтын теледидарларда Aerial-ді басты экран ретінде сақтайды. Экран мазмұнын оқымайды.</string>
     <string name="greeting_morning">Қайырлы таң</string>
     <string name="greeting_afternoon">Қайырлы күн</string>
     <string name="greeting_evening">Қайырлы кеш</string>
@@ -13,15 +11,10 @@
     <string name="cc_muted">Дыбыс өшірулі</string>
     <string name="cc_volume_external">Аудиожүйеде</string>
     <string name="cc_home_default">Aerial — сіздің басты экраныңыз</string>
-    <string name="cc_home_guarded">Home Guard қосулы</string>
     <string name="cc_home_not_default">Әдепкі басты экран емес</string>
     <string name="cc_setup_title">Aerial-ді басты экран жасаңыз</string>
     <string name="cc_setup_body">Aerial тек APK-дан орнатылса, ол ашылады, бірақ «Басты бет» түймесі, қосу және күту режимінен шығу бұрынғы лаунчерге апара береді.</string>
-    <string name="cc_setup_guard">Home Guard қосу</string>
-    <string name="cc_setup_guard_where">Арнайы мүмкіндіктер</string>
     <string name="cc_setup_home">Әдепкі басты экран қолданбасын таңдау</string>
-    <string name="cc_setup_revival">Күтуден кейін оралу</string>
-    <string name="cc_setup_revival_where">Хабарландыруларға қолжетімділік</string>
     <string name="cc_setup_scan">Немесе бәрін компьютерден баптаңыз (ұсынылады)</string>
     <string name="cc_setup_scan_hint">Осы теледидарға арналған пәрмен мен жасанды интеллект агентіне арналған нұсқауды алу үшін телефонмен сканерлеңіз.</string>
     <string name="cc_back">Артқа</string>
@@ -80,7 +73,6 @@
     <string name="wx_snow">Қар</string>
     <string name="wx_thunder">Нөсер</string>
     <string name="wp_daily_latest">Әрқашан бүгінгісі</string>
-    <string name="wp_live">Аэрожиын · басты экранның жоғарғы қатарында ойнайды (екі қатарлы көріністе — екі қатарда да)</string>
     <string name="wp_photos_rotate">Кезекпен</string>
     <string name="wp_daily_note">Bing күн суреті, күн сайын жаңасына ауысады.</string>
     <string name="wp_photos_rotate_note">Фотоларыңыз кезекпен: келесісі күн сайын немесе төменде таңдағаныңыздай жиі.</string>
@@ -91,7 +83,6 @@
     <string name="wp_auto_note">Жарық таңдалған қолданбаның суретінен алынады.</string>
     <string name="wp_screensaver">Экран қорғаушы</string>
     <string name="ss_follow_hint">Әлі таңдалмаған, сондықтан түсқағазға ілеседі: аэрожиын түсқағазымен аэрожиын, сурет түсқағазымен фотолар, сол суреттен бастап. Бекіту үшін біреуін таңдаңыз.</string>
-    <string name="ss_aerial">Аэрожиын</string>
     <string name="ss_photos">Фотолар</string>
     <string name="ss_clock">Сағат</string>
     <string name="wp_phone_title">Телефоннан немесе компьютерден баптау</string>
@@ -109,13 +100,6 @@
     <string name="ss_back_on">Бастайды</string>
     <string name="ss_back_off">Ештеңе істемейді</string>
     <string name="ss_back_choice_hint">Басты экранның жоғарғы қатарында «Артқа» не істейді. Кездейсоқ басылса, өшіріңіз; экран қорғаушы бәрібір өзі басталады.</string>
-    <string name="ss_quality">Аэрожиын сапасы</string>
-    <string name="ss_quality_hint">«Авто» осы теледидар көрсете алатын ең жақсысын ойнатады: 4K Dolby Vision, 4K немесе 1080p. Түсқағаз аэрожиын болса, экран қорғаушы бейнені түсқағаздың форматында жалғастырады, экран жыпылықтамайды; 4K Dolby Vision таңдалса, Dolby Vision-ға ауысады, сонда экран бір сәтке қараюы мүмкін. 4K Dolby Vision үшін шамамен 25 Мбит/с керек; бейнелер жиі тоқтаса, 1080p таңдаңыз.</string>
-    <string name="ss_quality_auto">Авто</string>
-    <string name="ss_quality_hd">1080p</string>
-    <string name="ss_quality_uhd">4K</string>
-    <string name="ss_quality_dv">4K Dolby Vision</string>
-    <string name="ss_aerial_keeps">Aerial теледидарда соңғы %2$d фильмді сақтайды (ең көбі %1$s); тұсқағаз бен скринсейвер оларды кезекпен ойнатады, күн сайын жаңасы қосылады. Скринсейверде оңға — жаңа фильм, солға — алдыңғысы.</string>
     <string name="st_focus_style">Фокус стилі</string>
     <string name="st_home_layout">Басты экран</string>
     <string name="st_layout">Орналасу</string>
@@ -149,7 +133,6 @@
     <string name="st_sounds_hint">Фокус жылжығанда, таңдағанда және «Артқа» басқанда дыбыс шығады, Apple TV сияқты.</string>
     <string name="st_sounds_tv_hint">Теледидардың өз түйме дыбыстары, мәзірлеріндегідей. Теледидар параметрлерінде өшірулі болса, дыбыс болмайды: онда Aerial таңдаңыз.</string>
     <string name="st_sounds_tv">ТД</string>
-    <string name="st_sounds_aerial">Aerial</string>
     <string name="st_on">Қосулы</string>
     <string name="st_off">Өшірулі</string>
     <string name="st_hidden_apps">Жасырын қолданбалар</string>
@@ -263,7 +246,6 @@
     <string name="st_play_hint">Тыныштықта: жоғарғы қатарда (екі қатарлы көріністе — екеуінің кез келгенінде) 10 секундтан кейін; кез келген түйме тоқтатады. Әрдайым: түймелер тоқтатпайды, фон сәл күңгірттенеді; төмендегі қолданбаларға өткенде тоқтайды.</string>
     <string name="ss_show_time">Уақыт</string>
     <string name="ss_show_time_hint">Аэрожиын және фото экран қорғауыштарындағы уақыт. Экран күйіп қалмас үшін уақыт пен орын атауы анда-санда сәл жылжиды.</string>
-    <string name="ss_show_caption">Орын</string>
     <string name="ss_show_caption_hint">Аэрожиын экран қорғауышында төменгі сол жақтағы орын атауы, фото экран қорғауышында сурет атауы.</string>
 
     <!-- Kids and Elders mode (settings/Restricted) -->
@@ -278,7 +260,6 @@
     <string name="kids_block_on">Жібермеу</string>
     <string name="kids_block_off">Жіберу</string>
     <string name="kids_block_hint">Таңдалмаған қолданба пульт түймесімен, дауыс көмекшісімен не басқа қолданбадан ашылса, бірден басты экранға қайтарады.</string>
-    <string name="kids_block_no_guard">Бұл теледидарда басты экран қорғанысы қосылмаған: басты экранда тек таңдалғандар, бірақ басқа жолмен ашылғанын тоқтату мүмкін емес.</string>
     <string name="kids_weekday">Жұмыс күндері</string>
     <string name="kids_weekend">Демалыс күндері</string>
     <string name="kids_minutes_hint">Күніне қолданбалар мен кірістерге берілетін минут; басты экрандағы уақыт есептелмейді. Телефон бетінде кез келген санды қоюға болады.</string>
@@ -325,7 +306,5 @@
     <string name="cc_about_update">Жаңарту</string>
     <string name="cc_about_latest">Соңғы нұсқа</string>
     <string name="cc_about_version">Нұсқа %1$s</string>
-    <string name="ss_sleep">Ұйқы</string>
-    <string name="ss_sleep_hint">Экран сақтағышсыз: уақыт келгенде теледидар қуат түймесін басқандай күту режиміне өтеді. Көп теледидар кейін тек қуат түймесімен қосылады.</string>
     <string name="cc_update_to">%1$s нұсқасына жаңарту</string>
 </resources>

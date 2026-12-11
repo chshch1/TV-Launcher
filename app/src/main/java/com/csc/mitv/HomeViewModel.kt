@@ -145,16 +145,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** Home is the resumed activity: the aerial wallpaper only moves while it is. */
     var resumed by mutableStateOf(false)
 
-    /**
-     * Paused only by Home's bounce on Xiaomi (HomeGuardService.backOnPause), and being brought
-     * straight back: the wallpaper's film plays on as if still resumed. Let go, it left the window
-     * black where the film showed through until Aerial was back 150 ms later, and then started over
-     * (MiTV-MFTR0, Android 14).
-     */
-    var homeBounce by mutableStateOf(false)
-
-    /**
-     * The screen is off with Home still resumed: some firmwares go to standby without pausing the
+    /** The screen is off with Home still resumed: some firmwares go to standby without pausing the
      * activity. The wallpaper's film stops then, as it would in an app: a film without sound keeps
      * time by elapsedRealtime, which counts the sleep, and after a night in standby it woke 15.9 h
      * into a video of a few minutes and every frame was dropped as late (Hisense VIDAA_TV T963D4,
@@ -162,8 +153,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      */
     var screenOff by mutableStateOf(false)
 
-    /** In front for the wallpaper's film: resumed, or only bouncing off Home (homeBounce). */
-    val filmFront: Boolean get() = resumed || homeBounce
+    /** In front for the wallpaper's film. */
+    val filmFront: Boolean get() = resumed
 
     /** Aerial's screensaver is up (see MainActivity's idle timer). */
     var screensaverVisible by mutableStateOf(false)

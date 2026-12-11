@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guard_name">Aerial 桌面守护</string>
-    <string name="guard_description">在不允许更换桌面的电视上，让 Aerial 保持为主屏幕。不会读取任何屏幕内容。</string>
 
     <string name="greeting_morning">早上好</string>
     <string name="greeting_afternoon">下午好</string>
@@ -15,15 +13,10 @@
     <string name="cc_muted">已静音</string>
     <string name="cc_volume_external">由音响控制</string>
     <string name="cc_home_default">Aerial 是默认桌面</string>
-    <string name="cc_home_guarded">桌面守护已开启</string>
     <string name="cc_home_not_default">尚未设为默认桌面</string>
     <string name="cc_setup_title">设为主屏幕</string>
     <string name="cc_setup_body">只装了 APK 时，Aerial 能打开，但按主页键、开机和待机后还是原来的桌面。</string>
-    <string name="cc_setup_guard">打开桌面守护</string>
-    <string name="cc_setup_guard_where">无障碍</string>
     <string name="cc_setup_home">选择默认桌面</string>
-    <string name="cc_setup_revival">待机后自动回来</string>
-    <string name="cc_setup_revival_where">通知使用权</string>
     <string name="cc_setup_scan">或者用电脑一次设好（推荐）</string>
     <string name="cc_setup_scan_hint">手机扫码，拿到这台电视的命令和给 Agent 的提示词。</string>
     <string name="cc_back">返回</string>
@@ -87,7 +80,6 @@
     <string name="wx_snow">雪</string>
     <string name="wx_thunder">雷雨</string>
     <string name="wp_daily_latest">每日一图</string>
-    <string name="wp_live">动态航拍。在主屏幕第一排（双排时前两排）一直播放，再往下进入其余 App 时停在当前画面并留作壁纸，下次从这一帧接着播。</string>
     <string name="wp_photos_rotate">我的照片 · 轮换</string>
     <string name="wp_daily_note">必应每日一图，每天自动换成当天的。</string>
     <string name="wp_photos_rotate_note">从你的照片里轮流换一张，默认每天一张，也可以在下面选得更勤。</string>
@@ -98,7 +90,6 @@
     <string name="wp_auto_note">取所选 App 图片里的颜色做背景。</string>
     <string name="wp_screensaver">屏幕保护程序</string>
     <string name="ss_follow_hint">还没选过，跟随壁纸：航拍壁纸配航拍，其他壁纸配照片，并从这张壁纸开始。选一个就固定下来。</string>
-    <string name="ss_aerial">航拍</string>
     <string name="ss_photos">照片</string>
     <string name="ss_clock">时钟</string>
     <string name="wp_phone_title">用手机或电脑设置</string>
@@ -116,13 +107,6 @@
     <string name="ss_back_on">开始屏保</string>
     <string name="ss_back_off">不响应</string>
     <string name="ss_back_choice_hint">在主页第一行按返回键时做什么。容易误按的话可以关掉，屏保仍会按时自动开始。</string>
-    <string name="ss_quality">航拍画质</string>
-    <string name="ss_quality_hint">「自动」播放这台电视能显示的最好版本：4K 杜比视界、4K 或 1080p。壁纸是航拍时，屏保沿用壁纸的画质接着播，不会黑屏；选了「4K 杜比视界」则屏保切到杜比视界，切换时电视可能黑一下。4K 杜比视界需要约 25 Mbps 的网速，航拍经常跳过时可以选 1080p。</string>
-    <string name="ss_quality_auto">自动</string>
-    <string name="ss_quality_hd">1080p</string>
-    <string name="ss_quality_uhd">4K</string>
-    <string name="ss_quality_dv">4K 杜比视界</string>
-    <string name="ss_aerial_keeps">航拍会在电视上存最近 %2$d 部（最多占 %1$s），壁纸和屏保轮流放这几部，每天换一部新的；在屏保里按右键换新片，左键回到上一部。</string>
     <string name="st_focus_style">焦点样式</string>
     <string name="st_home_layout">主屏幕</string>
     <string name="st_layout">布局</string>
@@ -156,7 +140,6 @@
     <string name="st_sounds_hint">移动焦点、确认、返回时发出声音，像 Apple TV 一样。</string>
     <string name="st_sounds_tv_hint">用电视系统自带的按键音，和电视菜单里一样。电视设置里关了按键音时不会响，这时请选「Aerial」。</string>
     <string name="st_sounds_tv">电视</string>
-    <string name="st_sounds_aerial">Aerial</string>
     <string name="st_on">开</string>
     <string name="st_off">关</string>
     <string name="st_hidden_apps">隐藏的 App</string>
@@ -271,7 +254,7 @@
     <string name="ss_show_time">时间</string>
     <string name="ss_show_time_hint">航拍和照片屏保上的时间。时间和地名会不时挪一点位置，避免烧屏。</string>
     <string name="ss_show_caption">地点</string>
-    <string name="ss_show_caption_hint">航拍屏保左下角的地名，照片屏保上的图片标题。</string>
+    <string name="ss_show_caption_hint">照片屏保上的图片标题。</string>
 
     <!-- Kids and Elders mode (settings/Restricted) -->
     <string name="kids_title">儿童与长辈模式</string>
@@ -285,7 +268,6 @@
     <string name="kids_block_on">拦住</string>
     <string name="kids_block_off">不拦</string>
     <string name="kids_block_hint">没选的 App，不管是用遥控器按键、语音助手还是从别的 App 打开，都会马上回到桌面。</string>
-    <string name="kids_block_no_guard">这台电视没有开启桌面守护：桌面上只显示选好的 App，但从别处打开的 App 拦不住。</string>
     <string name="kids_weekday">工作日每天</string>
     <string name="kids_weekend">周末每天</string>
     <string name="kids_minutes_hint">每天能用 App 和信号源的分钟数，停在桌面上的时间不算。手机页上可以设成任意分钟数。</string>
@@ -332,7 +314,6 @@
     <string name="cc_about_update">软件更新</string>
     <string name="cc_about_latest">已是最新</string>
     <string name="cc_about_version">版本 %1$s</string>
-    <string name="ss_sleep">待机</string>
-    <string name="ss_sleep_hint">不放屏保：时间到了让电视待机，和按电源键一样。很多电视之后只能用电源键开机。</string>
     <string name="cc_update_to">更新到 %1$s</string>
+    <string name="st_sounds_mi">小米</string>
 </resources>

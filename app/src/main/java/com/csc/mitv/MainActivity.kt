@@ -59,12 +59,8 @@ import com.csc.mitv.apps.SourceLooks
 import com.csc.mitv.apps.StandIn
 import com.csc.mitv.apps.TileArtFactory
 import com.csc.mitv.apps.rewritesLauncher
-import com.csc.mitv.guard.GuardSetup
-import com.csc.mitv.guard.HomeGuardService
 import com.csc.mitv.ui.home.FilmAfterInput
 import com.csc.mitv.ui.home.HomeScreen
-import com.csc.mitv.ui.home.AerialStart
-import com.csc.mitv.ui.home.LiveFilm
 import com.csc.mitv.ui.home.saverCarriesWallpaper
 import com.csc.mitv.ui.home.asFocusedTile
 import com.csc.mitv.ui.theme.LocalReducedMotion
@@ -74,7 +70,7 @@ import com.csc.mitv.ui.theme.canvasDensity
 import com.csc.mitv.ui.components.UhdCanvas
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.settings.Restricted
-import com.csc.mitv.guard.KidsWatch
+import com.csc.mitv.settings.KidsWatch
 import com.csc.mitv.apps.SOURCE_KEY_PREFIX
 import com.csc.mitv.wallpaper.PhoneServer
 import com.csc.mitv.wallpaper.Wallpapers
@@ -82,7 +78,6 @@ import com.csc.mitv.system.BootOpen
 import com.csc.mitv.system.CecSwitch
 import com.csc.mitv.system.DiagLog
 import com.csc.mitv.system.FrameStats
-import com.csc.mitv.wallpaper.AerialFormats
 import com.csc.mitv.wallpaper.ScreensaverMode
 import com.csc.mitv.system.SystemScreensaver
 import com.csc.mitv.system.Diagnostics
@@ -177,7 +172,13 @@ class MainActivity : ComponentActivity() {
         window.setBackgroundDrawable(picture?.let { BitmapDrawable(resources, it) } ?: ColorDrawable(Color.BLACK))
         ContextCompat.registerReceiver(this, unlocked, IntentFilter(Intent.ACTION_USER_UNLOCKED), ContextCompat.RECEIVER_EXPORTED)
         // Unlocked between the check and the registration.
-        if (GuardSetup.isUserUnlocked(this)) startReal(null)
+        if (isUserUnlocked()) startReal(null)
+    }
+
+    /** Whether the user is unlocked: settings, photos and the app list can be read. */
+    private fun isUserUnlocked(): Boolean {
+        if (Build.VERSION.SDK_INT < 24) return true
+        return getSystemService<android.os.UserManager>()?.isUserUnlocked != false
     }
 
     private var realStarted = false
@@ -216,7 +217,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         DiagLog.catchCrashes()
-        if (!GuardSetup.isUserUnlocked(this)) {
+        if (!isUserUnlocked()) {
             super.onCreate(null)
             if (handOverToFirmwareFallbackHome()) return
             hideSystemBars()
@@ -411,7 +412,6 @@ class MainActivity : ComponentActivity() {
         Wallpapers.trimMemory()
         TileFaces.trimMemory()
         com.csc.mitv.ui.components.trimBakedShapes()
-        com.csc.mitv.ui.home.SaverFrames.clear()
         com.csc.mitv.ui.home.VideoSaverFrames.latest = null
         com.csc.mitv.wallpaper.FilmKeyFrame.clearIndex()
     }
@@ -423,7 +423,6 @@ class MainActivity : ComponentActivity() {
         // Closed from outside, its task removed (Xiaomi's task centre on Android 6, issue #1946).
         if (isFinishing && !isChangingConfigurations && !closingItself) {
             DiagLog.i("Home closed from outside")
-            HomeGuardService.onAerialHomeRemoved()
         }
         if (locked) runCatching { unregisterReceiver(unlocked) }
         runCatching { unregisterReceiver(screenOnReceiver) }
@@ -618,13 +617,12 @@ class MainActivity : ComponentActivity() {
      * 0 or 100. Seen on Skyworth / Coocaa: 8R134_A7D and 8R145_P3DM (RTD2885N, Android 11),
      * 8A002 (T963, Android 9), Coocaa C10 (Hi3751, Android 9), issues #937 #1058 #1091 #1113.
      * Dropped here, none of which a TV whose volume keys never reach apps sees:
-     * - repeats of a press that is over: its key came up here or at the guard's filter, or a newer
-     *   volume press went down (C10 sent VOLUME_UP #47 here after its lift, and its VOLUME_DOWN
-     *   went on repeating with a lift between every three; A7D's repeats ran on while the guard
-     *   kept newer presses, see HomeGuardService.volumePressOver);
-     * - a press, repeats included, that had already moved the volume by the time it got here, as
-     *   the guard does for keys at its filter (HomeGuardService.takeVolumeKey). The level is the
-     *   one after the last key here came up, so Control Center's slider counts as no change.
+     * - repeats of a press that is over: its key came up here, or a newer volume press went down
+     *   (C10 sent VOLUME_UP #47 here after its lift, and its VOLUME_DOWN went on repeating with a
+     *   lift between every three);
+     * - a press, repeats included, that had already moved the volume by the time it got here. The
+     *   level is the one after the last key here came up, so Control Center's slider counts as no
+     *   change.
      * Not tested on any of these TVs; none at hand.
      */
     private fun dropVolumeKey(event: KeyEvent): Boolean {
@@ -647,9 +645,7 @@ class MainActivity : ComponentActivity() {
             return false
         }
         if (event.downTime == volumeMovedDown) return true
-        val over = volumeUpHere >= event.downTime || volumeDownHere > event.downTime ||
-            HomeGuardService.volumeKeyCameUp(event.keyCode, event.downTime) ||
-            HomeGuardService.volumePressOver(this, event.downTime)
+        val over = volumeUpHere >= event.downTime || volumeDownHere > event.downTime
         if (!over) return false
         if (event.downTime != staleVolumeDown) {
             staleVolumeDown = event.downTime
@@ -717,12 +713,10 @@ class MainActivity : ComponentActivity() {
     override fun dump(prefix: String, fd: java.io.FileDescriptor?, writer: java.io.PrintWriter, args: Array<out String>?) {
         super.dump(prefix, fd, writer, args)
         if (locked) return
-        // `... MainActivity report`: what tools/report.sh pastes into an issue. The guard's state
-        // names the app in front, so only in the plain dump, which stays on the computer.
+        // `... MainActivity report`: what tools/report.sh pastes into an issue.
         if (args?.contains("report") == true) {
             writer.print(Diagnostics.report(this))
         } else {
-            writer.println(HomeGuardService.diagnosticState())
             writer.println(KidsWatch.diagnosticState())
             DiagLog.dump(writer)
         }
@@ -735,24 +729,10 @@ class MainActivity : ComponentActivity() {
     /** Back on the top row, 150 ms after its lift. */
     private val startAsked = Runnable { if (vm.resumed) startScreensaver(asked = true) }
 
-    /** The Dolby Vision screensaver's start, fetched to disk while Home is still up (AerialStart.prepareAhead). */
-    private val prepareScreensaver = Runnable {
-        if (vm.resumed && !vm.screensaverVisible) lifecycleScope.launch { AerialStart.prepareAhead(this@MainActivity, SAVER_AHEAD_MS) }
-    }
-
-    /** Home's bounce did not bring Aerial back in time: the film lets its decoder go as usual. */
-    private val endHomeBounce = Runnable {
-        if (vm.homeBounce) DiagLog.i("not back from Home's bounce; the film lets go")
-        vm.homeBounce = false
-    }
-
     /**
      * [asked]: Back, or "Start now", rather than the idle timer.
      *
-     * Where Aerial's dream is the TV's screensaver (TCL), that dream is the one shown either way:
-     * Home's own screensaver was a second one, which the TV's timer then replaced with the dream
-     * (in its own quality), and which never held it off (TCL MT5879). With "System" chosen, Aerial
-     * starts nothing on the timer, and Back starts the firmware's.
+     * With "System" chosen nothing of ours starts on the timer, and Back starts the firmware's own.
      */
     private fun startScreensaver(asked: Boolean) {
         AerialSettings.relock()
@@ -761,29 +741,6 @@ class MainActivity : ComponentActivity() {
         if (Wallpapers.screensaver == ScreensaverMode.System) {
             if (asked && !SystemScreensaver.startFirmware(this)) DiagLog.i("no system screensaver to start")
             return
-        }
-        // Standby instead of a screensaver (issue #1436), on the timer only: Back must not put the
-        // TV to sleep. Where the guard cannot do it (it went off since), the clock shows instead.
-        if (Wallpapers.screensaver == ScreensaverMode.Sleep && !asked) {
-            if (HomeGuardService.sleep("screensaver")) return
-            DiagLog.i("standby chosen, but the guard cannot put the TV to sleep; the clock instead")
-        }
-        // Aerials over the aerial wallpaper, or the owner's videos over their video wallpaper: Home
-        // carries the wallpaper's film on, the same player in the same format, so there is no black
-        // between them; the dream would be a new player in a new window, and showed black even in
-        // 4K (TCL MT5879). Not with Dolby Vision chosen by hand, which the wallpaper does not play.
-        val carry = saverCarriesWallpaper(this)
-        if (!carry && !dreamFails(this) && SystemScreensaver.isAerials(this)) {
-            // The dream's film needs the decoder the wallpaper's holds: TCL MT5879 failed Dolby
-            // Vision beside it and the dream fell back to 4K HEVC.
-            LiveFilm.onHome?.letDecoderGo()
-            if (SystemScreensaver.startDream(this)) {
-                DiagLog.i("screensaver starts as the system's dream")
-                dreamAskedAt = SystemClock.uptimeMillis()
-                SystemScreensaver.noteDreamAsked()
-                return
-            }
-            LiveFilm.onHome?.goOn()
         }
         DiagLog.i("screensaver starts (${Wallpapers.screensaver})")
         vm.screensaverVisible = true
@@ -797,25 +754,6 @@ class MainActivity : ComponentActivity() {
     }
     private val releaseScreen = Runnable { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
 
-    /**
-     * When Aerial last asked the system for its dream. The dream's starter closes at once and Home
-     * resumes; a dream that shows pauses it again within a moment. Hisense VIDAA (MT9655, Android
-     * 14, issue #525; T963D4, Android 11, issue #533) never shows it, so Home stayed in front, its
-     * wallpaper's film let go for nothing.
-     */
-    private var dreamAskedAt = Long.MIN_VALUE / 2
-    private var dreamChecking = false
-    private val dreamCheck = Runnable {
-        dreamChecking = false
-        // Up to Android 10 the dream is a window over Home, which stays resumed: the focus says.
-        // Shown: whether it came in time is for its first frame to say (dreamShowedAfter).
-        if (!vm.resumed || !hasWindowFocus()) return@Runnable
-        SystemScreensaver.forgetDreamAsked()
-        noteDreamFails(this)
-        DiagLog.i("the system's dream did not show; Aerial's own screensaver instead")
-        LiveFilm.onHome?.goOn()
-        startScreensaver(asked = false)
-    }
     private var swallowKeyUp = -1
 
     /** Keys whose press reached Aerial and which have not been lifted yet; see dispatchKeyEvent. */
@@ -840,7 +778,6 @@ class MainActivity : ComponentActivity() {
     private fun restartIdleTimer() {
         vm.lastInputAt = SystemClock.uptimeMillis()
         idleHandler.removeCallbacks(showScreensaver)
-        idleHandler.removeCallbacks(prepareScreensaver)
         // Not once paused: keys still reach Aerial between onPause and the opened app's window
         // taking focus (TCL MT5879: a press 18 ms after onPause, focus gone 400 ms later), and a
         // timer set then would start the screensaver over the app's video (issue #974).
@@ -849,7 +786,6 @@ class MainActivity : ComponentActivity() {
         if (!never) {
             val idle = idleBeforeScreensaver()
             idleHandler.postDelayed(showScreensaver, idle)
-            if (idle > SAVER_AHEAD_MS) idleHandler.postDelayed(prepareScreensaver, idle - SAVER_AHEAD_MS)
         }
         // Not with "System": the firmware's screensaver is wanted then, and holding the screen on
         // held it off (Xiaomi's starts on its own timer, screen_saver_timeout).
@@ -891,8 +827,9 @@ class MainActivity : ComponentActivity() {
     private fun firmwareScreensaverDelay(): Long? =
         runCatching { Settings.System.getLong(contentResolver, "screen_saver_timeout") }.getOrNull()?.takeIf { it > 0 }
 
+    /** The TV's own dream after screen_off_timeout, where it has dreams on. */
     private fun dreamDelay(): Long? =
-        if (SystemScreensaver.isAerials(this)) runCatching { Settings.System.getLong(contentResolver, Settings.System.SCREEN_OFF_TIMEOUT) }.getOrNull()?.takeIf { it > 0 } else null
+        if (SystemScreensaver.dreamsOn(this)) runCatching { Settings.System.getLong(contentResolver, Settings.System.SCREEN_OFF_TIMEOUT) }.getOrNull()?.takeIf { it > 0 } else null
 
     /**
      * Where the TV's own delay for Aerial's dream is shorter than the one chosen in Personalize,
@@ -1023,9 +960,7 @@ class MainActivity : ComponentActivity() {
         val appCtx = applicationContext
         lifecycleScope.launch(Dispatchers.IO) {
             PhoneServer.listen(appCtx)
-            GuardSetup.ensureEnabled(appCtx)
         }
-        idleHandler.postDelayed({ GuardSetup.rebindIfStalled(appCtx) }, 5_000)
         vm.reloadIfPackagesChanged()
         ContextCompat.registerReceiver(
             this, packageReceiver,
@@ -1100,16 +1035,8 @@ class MainActivity : ComponentActivity() {
         }
         KidsWatch.homeInFront = true
         Weather.whileShown(true)
-        idleHandler.removeCallbacks(endHomeBounce)
-        vm.homeBounce = false
         DiagLog.i("onResume; screensaver after ${idleBeforeScreensaver() / 1000} s")
-        if (SystemClock.uptimeMillis() - dreamAskedAt < 1_000) {
-            dreamChecking = true
-            idleHandler.postDelayed(dreamCheck, 1_500)
-        }
         restartIdleTimer()
-        GuardSetup.setHomeInFront(this, true)
-        HomeGuardService.onAerialResumed(this)
         Updates.onHomeResumed()
         vm.refreshSystem()
         if (!resumedInProcess) {
@@ -1151,19 +1078,7 @@ class MainActivity : ComponentActivity() {
         Updates.onHomePaused()
         DiagLog.i("onPause")
         leftForAnApp = openedAppSinceHome
-        GuardSetup.setHomeInFront(this, false)
-        if (HomeGuardService.onAerialPaused()) {
-            // Only Home's bounce: the film plays on, unless Aerial is not back soon after all
-            // (Home pressed again and again, the recent apps opened).
-            vm.homeBounce = true
-            idleHandler.removeCallbacks(endHomeBounce)
-            idleHandler.postDelayed(endHomeBounce, HOME_BOUNCE_MS)
-        }
         idleHandler.removeCallbacks(showScreensaver)
-        idleHandler.removeCallbacks(dreamCheck)
-        // From Android 11 the dream is an activity: paused while waiting for it, it showed, and its
-        // first frame says whether in time (dreamShowedAfter).
-        dreamChecking = false
         hideScreensaver()
     }
 
@@ -1172,9 +1087,6 @@ class MainActivity : ComponentActivity() {
         if (locked) return
         DiagLog.i("onStop")
         SelfCompile.onHomeStopped()
-        // Out of sight after all: no bounce to wait out (homeBounce).
-        idleHandler.removeCallbacks(endHomeBounce)
-        vm.homeBounce = false
         // An app, the screensaver or standby in front: the PIN is asked again, as in Lite (#718).
         AerialSettings.relock()
         unregisterReceiver(packageReceiver)
@@ -1196,11 +1108,6 @@ class MainActivity : ComponentActivity() {
             return
         }
         openedAppSinceHome = true
-        // The stock launcher (Xiaomi's PatchWall, with the maker's own iQIYI / Mango content) opens
-        // through the system Home action where it can; see HomeGuardService.openStockLauncher.
-        if (HomeGuardService.isStockHome(app.packageName) &&
-            HomeGuardService.openStockLauncher(app.packageName) { startStockLauncher(app) }
-        ) return
         val options = bounds?.asFocusedTile()?.let {
             ActivityOptions.makeScaleUpAnimation(
                 window.decorView, it.left.toInt(), it.top.toInt(), it.width.toInt(), it.height.toInt(),
@@ -1216,23 +1123,11 @@ class MainActivity : ComponentActivity() {
         LaunchFallback.arm(if (app.packageName == "com.xiaomi.mitv.settings") SystemProbe.settingsFallbacks(this) else emptyList())
         try {
             FilmAfterInput.noteOpened(this, app.launchIntent())
-            if (app.source != null) allowInputThroughHome(app.launchIntent())
-            // Xiaomi's children's desk is a screen of PatchWall: the guard, which reads the
-            // firmware's running_package_name, took com.mitv.tvhome coming up for a Home press and
-            // brought Aerial back 0.2 s after the tile opened it (MiTV-MFFU0, issue #1918, the
-            // reporter's log; MiTV-MFTR0 the same). Opened on purpose, like PatchWall's own tile.
-            if (app.shortcut != null) allowInputThroughHome(app.launchIntent())
             startActivity(settingsLaunchIntent(this, app.launchIntent()), options)
         } catch (e: Exception) {
-            // PatchWall's entry needs its permission whether or not the guard runs, and with the
-            // guard switched off its tile did nothing (MiTV-ANSP0, Android 9, issue #971).
-            if (e is SecurityException && startStockLauncher(app)) {
-                // Opened on purpose all the same. In a process the firmware had just killed the
-                // guard had not bound yet, so isStockHome said no above, and once bound it took
-                // PatchWall for one the TV raised (MiTV-ANSP0, Android 9, issue #971, PR #1216).
-                if (isHomeApp(app.packageName)) HomeGuardService.allowStockLauncher(this)
-                return
-            }
+            // PatchWall's own entry needs a permission its tile has (MiTV-ANSP0, Android 9,
+            // issue #971): the stand-in page or the component itself instead.
+            if (e is SecurityException && startStockLauncher(app)) return
             Toast.makeText(this, getString(R.string.launch_failed, app.label), Toast.LENGTH_SHORT).show()
         }
     }
@@ -1285,20 +1180,8 @@ class MainActivity : ComponentActivity() {
         }.isSuccess
     }
 
-    /**
-     * An input opened through an activity that is also one of the TV's Homes, which the guard
-     * would take for the stock launcher and close: JMGO H931's com.jmgo.tv/.MainActivity tunes the
-     * input and is a Home candidate as well (issue #1481). Opened on purpose, like its tile. Also a
-     * place inside the stock launcher (Apps.shortcuts), which names only the package.
-     */
-    private fun allowInputThroughHome(intent: Intent) {
-        val pkg = intent.component?.packageName ?: intent.`package` ?: return
-        if (pkg != packageName && isHomeApp(pkg)) HomeGuardService.allowStockLauncher(this)
-    }
-
     private fun open(intent: Intent) {
         FilmAfterInput.noteOpened(this, intent)
-        if (intent.hasExtra("inputSrc")) allowInputThroughHome(intent)
         startPage(intent)
     }
 
@@ -1328,9 +1211,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        /** How long the film waits for Aerial to come back from Home's bounce (MFTR0: 120-290 ms). */
-        private const val HOME_BOUNCE_MS = 500L
-
         /**
          * How long after coming back from a page that closed at once Aerial waits for its window's
          * focus before opening the next page (LaunchFallback). Focus followed onResume within
@@ -1338,57 +1218,8 @@ class MainActivity : ComponentActivity() {
          */
         private const val FALLBACK_FOCUS_MS = 400L
 
-        /**
-         * How long before the screensaver its start is fetched: the moment's 6 MB took 1-2 s from
-         * Apple on Xiaomi MiTV-MFTR0, after the index.
-         */
-        private const val SAVER_AHEAD_MS = 8_000L
-
-        /**
-         * The system's dream did not show when asked (see dreamCheck): for the rest of the process,
-         * and from the second time on this firmware build also for later ones. Known only for the
-         * process, every first screensaver after Aerial restarted waited on a dream that never came
-         * and showed black meanwhile (Coocaa C10, Android 9, issue #915). Twice, so that one slow
-         * start does not give up a dream that works; a dream that shows, or a firmware update,
-         * starts the count again.
-         */
-        private var dreamFailsNow = false
-
-        private fun dreamFails(context: Context): Boolean = dreamFailsNow || dreamFailCount(context) >= 2
-
-        private fun dreamFailCount(context: Context): Int {
-            val prefs = context.getSharedPreferences("system", MODE_PRIVATE)
-            return if (prefs.getString(DREAM_FAILS_ON, null) == Build.FINGERPRINT) prefs.getInt(DREAM_FAILS, 0) else 0
-        }
-
-        private fun noteDreamFails(context: Context) {
-            dreamFailsNow = true
-            context.getSharedPreferences("system", MODE_PRIVATE).edit()
-                .putString(DREAM_FAILS_ON, Build.FINGERPRINT).putInt(DREAM_FAILS, dreamFailCount(context) + 1).apply()
-        }
-
-        /**
-         * The dream Home asked for showed its first frame [blackMs] after Home's window went. Slower
-         * than Home's own screensaver would have been counts as not showing: Coocaa C10 (Android 9,
-         * issue #915) cold-started SystemUI for every dream, 1.2 to 2.7 s of black each time, for
-         * the first eight screensavers after every boot, since the dream did show in the end.
-         */
-        fun dreamShowedAfter(context: Context, blackMs: Long) {
-            if (blackMs <= DREAM_BLACK_MS) return noteDreamShown(context)
-            DiagLog.i("the system's dream showed after $blackMs ms of black; Aerial's own screensaver from now on")
-            noteDreamFails(context)
-        }
-
-        private const val DREAM_BLACK_MS = 2_000L
-
-        private fun noteDreamShown(context: Context) {
-            if (dreamFailCount(context) > 0) context.getSharedPreferences("system", MODE_PRIVATE).edit().remove(DREAM_FAILS).apply()
-        }
-
         /** An app opened this recently is still on its way to the front; see onResume. */
         private const val JUST_OPENED_MS = 1_000L
-        private const val DREAM_FAILS_ON = "dream_fails_on"
-        private const val DREAM_FAILS = "dream_fails"
 
         /**
          * Whether Aerial was last left for an app it opened itself, and has not been back since.
@@ -1502,17 +1333,17 @@ class MainActivity : ComponentActivity() {
         const val WAKE_QUIET_MS = 400L
 
         /**
-         * When the system's screensaver (AerialDream) last ended on a key, in uptime: a second press
+         * When the system's screensaver last ended on a key, in uptime: a second press
          * the remote sent with it reaches Home, which takes it as waking too.
          */
         @Volatile
         var dreamWokeAt = 0L
 
         /**
-         * The key that woke AerialDream, until its lift. The rest of that press (its repeats and its
+         * The key that woke the screensaver, until its lift. The rest of that press (its repeats and its
          * lift) comes to Home once the dream is gone; on TCL MT5879 the dream's teardown can hold
          * the lift back long enough for Android to repeat the key, and one Down moved focus several
-         * rows. Set by AerialDream.
+         * rows. Set by the screensaver.
          */
         @Volatile var dreamWokeKey = -1
     }

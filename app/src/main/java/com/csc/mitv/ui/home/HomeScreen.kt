@@ -79,12 +79,11 @@ import com.csc.mitv.WallpaperFocus
 import com.csc.mitv.R
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.settings.Restricted
-import com.csc.mitv.guard.KidsWatch
+import com.csc.mitv.settings.KidsWatch
 import com.csc.mitv.apps.AppEntry
 import com.csc.mitv.ui.control.ControlCenter
 import com.csc.mitv.ui.wallpaper.SheetCovers
 import com.csc.mitv.ui.wallpaper.WallpaperSheet
-import com.csc.mitv.wallpaper.AerialFormats
 import com.csc.mitv.wallpaper.ScreensaverMode
 import com.csc.mitv.wallpaper.Wallpapers
 import com.csc.mitv.ui.components.liquidGlass
@@ -319,21 +318,16 @@ fun HomeScreen(
     val kidsLock = if (Restricted.active) Restricted.lock else null
     val gridEnabled = overlay == Overlay.None && kidsLock == null
 
-    // The aerial wallpaper's film, and how far it shows through.
+    // The video wallpaper's film, and how far it shows through.
     val filmCover = remember { Animatable(0f) }
-    val liveFilm = remember { LiveFilm() }
-    DisposableEffect(liveFilm) {
-        LiveFilm.onHome = liveFilm
-        onDispose { if (LiveFilm.onHome === liveFilm) LiveFilm.onHome = null }
-    }
     val homeVideo = remember { HomeVideo() }
     DisposableEffect(homeVideo) {
         HomeVideo.onHome = homeVideo
         onDispose { if (HomeVideo.onHome === homeVideo) HomeVideo.onHome = null }
     }
-    // A screensaver of aerials over the aerial wallpaper, or of the owner's videos over their video
-    // wallpaper, carries the wallpaper's film on, one shot from Home to screensaver: the apps fade,
-    // the clock moves to the corner (saverCarriesWallpaper). Whether the film is moving already or
+    // A screensaver of the owner's videos over their video wallpaper carries the wallpaper's film
+    // on, one shot from Home to screensaver: the apps fade, the clock moves to the corner
+    // (saverCarriesWallpaper). Whether the film is moving already or
     // still on its frame (Back on the top row), as long as Home shows it: on the top row with
     // nothing over it. A film that does not move within FILM_SAVER_WAIT_MS hands over to the
     // screensaver's own films.
@@ -351,11 +345,9 @@ fun HomeScreen(
             filmFailed = true
         }
     }
-    // The plate over a stopped film, once its glass is ready; out as the film moves again.
-    val filmStopped by animateFloatAsState(
-        if (liveFilm.stopped) 1f else 0f,
-        tween(if (liveFilm.stopped) 250 else 900, easing = Motion.EaseOut), label = "film-stopped",
-    )
+    // The plate over a stopped film, once its glass is ready; out as the film moves again. A
+    // paused video wallpaper keeps its picture on the plate, so it stands in at once.
+    val filmStopped by animateFloatAsState(if (vm.filmFront) 0f else 1f, tween(600, easing = Motion.EaseOut), label = "film-stopped")
     // A photo screensaver over a picture wallpaper carries the picture on the same way: its shading
     // lifts and it slowly draws in from just as Home shows it (HomeBackground), and the photos move
     // on from it.
@@ -647,23 +639,6 @@ fun HomeScreen(
         val filmStandsIn = overlay == Overlay.None || overlay is Overlay.ControlCenter || overlay is Overlay.Wallpaper ||
             (overlay is Overlay.AppMenu && overlay.inFolder == null)
         when {
-            Wallpapers.selectedId == Wallpapers.LIVE -> LiveWallpaper(
-                moving = filmMoves,
-                keep = vm.filmFront && (!vm.screensaverVisible || filmSaver),
-                cover = filmCover,
-                hold = filmSaver && vm.filmFront,
-                // Control Center, Personalize and an app's menu on Home leave Home sharp (dimmed,
-                // above the sheet, beside the menu): the paused film stays. Swapped for its picture
-                // there, the background jumped (another plane and processing; a key frame a second
-                // off where the exact frame did not decode, Xiaomi MiTV-MFTR0 and TCL MT5879); the
-                // menu flashed so as it opened (the owner, MFTR0). In a folder Home is frosted.
-                standIn = filmStandsIn,
-                panel = overlay != Overlay.None,
-                otherFormatSaver = vm.screensaverVisible && !filmSaver && Wallpapers.screensaver == ScreensaverMode.Aerial &&
-                    !AerialFormats.screensaverCarriesWallpaper(appContext),
-                lastInputAt = { vm.lastInputAt },
-                live = liveFilm,
-            )
             // Anew for each choice, so another of the owner's videos does not keep the last one's player.
             Wallpapers.isVideo() -> key(Wallpapers.selectedId) {
                 VideoWallpaper(
@@ -723,10 +698,8 @@ fun HomeScreen(
             }
             // Another wallpaper chosen: nothing shows through until the new one has a frame.
             LaunchedEffect(Wallpapers.selectedId) { filmCover.snapTo(0f) }
-            // The aerial film's own glass for the grid: the one playing or stopped, else the one
-            // the picture was taken from.
-            val pictureClip = remember(Wallpapers.backdrop) { Wallpapers.livePictureSpot()?.first }
-            val clip = if (Wallpapers.selectedId == Wallpapers.LIVE) liveFilm.film?.id ?: pictureClip else null
+            // The video film's own glass for the grid: the one playing or stopped.
+            val clip = null as String?
             LaunchedEffect(clip) { Wallpapers.showClipGlass(clip) }
             val clipGlass = Wallpapers.clipGlass?.takeIf { it.first == clip }?.second
             HomeBackground(
@@ -751,7 +724,7 @@ fun HomeScreen(
                 saverPush = { saverPush.value },
                 lift = { lift },
                 wallpaper = Wallpapers.selectedId,
-                glassAwaitsStop = Wallpapers.selectedId == Wallpapers.LIVE && clipGlass == null,
+                glassAwaitsStop = false,
                 gridGlass = clipGlass,
             )
 
@@ -1159,7 +1132,7 @@ fun HomeScreen(
         NoticeBanner(vm.notice, Modifier.align(Alignment.TopCenter).padding(top = 24.dp), vm.noticeGlyph)
 
         Screensaver(visible = vm.screensaverVisible, apps = apps, now = now, skips = vm.screensaverSkips, carry = when {
-                filmSaver -> if (Wallpapers.isVideo()) SaverCarry.Video(homeVideo) else SaverCarry.Film(liveFilm)
+                filmSaver -> SaverCarry.Video(homeVideo)
                 stillCarry != null -> stillCarry
                 else -> null
             },

@@ -17,9 +17,8 @@ import java.util.concurrent.Executors
  * Android 13: black Home, remote did nothing, no app line in logcat). Every line also goes to
  * logcat. The last lines are kept in memory and printed by
  *   adb shell dumpsys activity com.csc.mitv/.MainActivity
- * and, in a diagnostic build (`./gradlew -Pdiag ...`) or after
- *   adb shell am broadcast -a com.csc.mitv.CONFIG -n com.csc.mitv/.guard.ConfigReceiver --ez diag true
- * also written to Android/data/com.csc.mitv/files/aerial-diag.log, which `adb pull` can fetch.
+ * and in a diagnostic build (`./gradlew -Pdiag ...`) also written to
+ * Android/data/com.csc.mitv/files/mitv-diag.log, which `adb pull` can fetch.
  */
 object DiagLog {
     private const val TAG = "AerialDiag"

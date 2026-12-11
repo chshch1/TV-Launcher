@@ -14,9 +14,8 @@ import java.io.File
 
 /**
  * Every tile on one picture, for comparing how apps are drawn before and after a change to
- * [TileArtFactory]. Started from a computer (see ConfigReceiver):
+ * [TileArtFactory]: files/tiles/before.png, pulled over ADB:
  *
- *   adb shell am broadcast -a com.csc.mitv.CONFIG -n com.csc.mitv/.guard.ConfigReceiver --es export_tiles before
  *   adb pull /sdcard/Android/data/com.csc.mitv/files/tiles/before.png
  *
  * Installed apps come first, as Home draws them. APKs pushed to files/tiles/apks/ (from another

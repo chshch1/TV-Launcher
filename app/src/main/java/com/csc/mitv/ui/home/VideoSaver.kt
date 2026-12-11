@@ -40,7 +40,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.withContext
 
 /**
- * A local, silent playlist, shared by Home and AerialDream. An empty or broken set falls back.
+ * A local, silent playlist, used by Home. An empty or broken set falls back.
  * Over the owner's video wallpaper it goes on from it: the wallpaper's films in its order, from the
  * film and moment it is at (HomeVideo.start), and Home comes back on where it got to
  * (VideoSaverFrames), so wallpaper and screensaver are one film, as with the aerials. Over any
@@ -72,9 +72,6 @@ private fun LocalFilms(
 ) {
     val context = LocalContext.current
     val player = remember {
-        // As AerialSaver does: Home's wallpaper film starts again as Home resumes for a moment
-        // under the dream, and would hold the decoder this film needs (TCL MT5879).
-        LiveFilm.onHome?.letDecoderGo()
         ExoPlayer.Builder(context).setLoadControl(
             DefaultLoadControl.Builder().setTargetBufferBytes(12 * 1024 * 1024)
                 .setBufferDurationsMs(5_000, 15_000, 500, 1_000).build(),

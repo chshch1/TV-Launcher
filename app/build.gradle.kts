@@ -35,18 +35,6 @@ android {
         fatal += "NewApi"
     }
 
-    // standard: a normal HOME app. guard: no HOME intent filter at all, for China-market firmwares
-    // (some TCL / Hisense builds) that refuse to install any package declaring CATEGORY_HOME. The guard
-    // build takes over Home through its accessibility service instead.
-    flavorDimensions += "home"
-    productFlavors {
-        create("standard") { dimension = "home" }
-        create("guard") {
-            dimension = "home"
-            versionNameSuffix = "-guard"
-        }
-    }
-
     // The TVs only accept updates signed with the key Aerial was first installed with. That key
     // lives outside version control in local/ (see docs/HANDOFF.md); without it the build falls
     // back to this machine's debug key, which installs fresh but cannot update existing copies.
@@ -163,13 +151,11 @@ abstract class DexMetadataAssets : DefaultTask() {
     }
 }
 
-// The APK is named MiTV.apk (MiTV-guard.apk for the guard build, which has no HOME filter).
+// The APK is named MiTV.apk: one build, one APK.
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            (output as com.android.build.api.variant.impl.VariantOutputImpl).outputFileName.set(
-                if (variant.flavorName == "guard") "MiTV-guard.apk" else "MiTV.apk"
-            )
+            (output as com.android.build.api.variant.impl.VariantOutputImpl).outputFileName.set("MiTV.apk")
         }
     }
 }

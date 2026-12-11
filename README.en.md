@@ -1,237 +1,114 @@
 <div align="center">
 
-<img src="docs/brand/icon.png" width="96" alt="Aerial icon">
+<img src="docs/brand/icon.png" width="96" alt="MiTV icon">
 
-# Aerial
+# MiTV (小米桌面)
 
-**A calm home screen for Android TV.**
+**A clean home screen for Xiaomi / Redmi TVs.**
 
-A home screen modeled on Apple TV, with no ads and no recommendation feeds: just your apps, your wallpaper and aerial screensavers.<br>
-Made for Xiaomi, TCL, Skyworth, Sony and other TVs sold in China, and runs on boxes and projectors too. It starts at boot and survives standby.
-
-[中文](README.md) · **English**
-
-<a href="https://aerial.qust.me/en/"><img alt="Website" src="https://img.shields.io/badge/Website-1f6feb?style=for-the-badge&logo=safari&logoColor=white"></a>
-<a href="https://github.com/pengchujin/aerial-tv/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download%20APK-34a853?style=for-the-badge&logo=android&logoColor=white"></a>
-<a href="#install"><img alt="Install" src="https://img.shields.io/badge/Install-d97757?style=for-the-badge&logo=gnubash&logoColor=white"></a>
-
-<a href="https://github.com/pengchujin/aerial-tv/releases/latest"><img alt="Version" src="https://img.shields.io/github/v/release/pengchujin/aerial-tv?style=flat-square&label=version&color=2997ff"></a>
-<a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-555555?style=flat-square"></a>
-<img alt="Android TV 5.0+" src="https://img.shields.io/badge/Android%20TV-5.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white">
-
-![Aerial's home screen](site/img/home.jpg)
-
-| The TV's stock home screen | With Aerial |
-|:---:|:---:|
-| <img src="site/img/stock-xiaomi.jpg" alt="The stock home screen, covered in show recommendations and membership badges"> | <img src="site/img/home.jpg" alt="Aerial's home screen"> |
+An Android TV launcher in the spirit of Apple TV: no ads, no recommendation feed, just your apps,
+wallpapers and screensaver. Xiaomi / Redmi only.
 
 </div>
 
+## What this version is
+
+A Xiaomi-only, pruned build of [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv).
+The changes are all removals:
+
+- **Xiaomi / Redmi only**: the vendor-specific system classes and the model table for TCL, Hisense,
+  Skyworth, Changhong, Konka, Sony, XGIMI, Dangbei and the rest are gone; `SystemState` and
+  `Brightness` are rewritten for Xiaomi.
+- **No Lite module**: the Android 4.x UI is gone; `:app` is the only module.
+- **No guard build**: the accessibility takeover, notification-listener revival, sync adapter, boot
+  receiver and `GuardSetup` are deleted, and the `standard` / `guard` product flavors with them. One
+  APK is built.
+- **No aerials**: Apple's aerial streams, the aerial screensaver, the aerial wallpaper, its cache and
+  settings are removed. The screensaver offers photos, a clock and local videos; wallpapers are Bing,
+  the built-in images and your own photos and videos.
+- **No Fengmi** (FengOS projectors) support or documentation.
+- Package `com.csc.mitv`, app name 小米桌面, artifact `MiTV.apk`.
+
 ## Features
 
-<p align="center">
-  <img src="site/img/focus.jpg" width="49%" alt="The glass shelf under the top row">
-  <img src="site/img/grid.jpg" width="49%" alt="The app grid, with a folder in it">
-</p>
-
-- **Home**: your favorite apps in one row on a glass shelf at the bottom, every app below it. Hidden system apps like Xiaomi's App Store and Mi Home show up too.
-- **Organize**: hold OK (or press Menu) to move an app, put it in a folder, hide it, uninstall it, or have the TV open it at power on and wake. An HDMI input pinned to Home can say what is plugged in (Apple TV, PlayStation, Switch, Xbox, a computer...) and take its icon, or a name you type on your phone.
-- **Arrange from your phone**: scan the code on the TV and your phone shows Home as the TV lays it out. Drag tiles into place; tap one to rename it, change its icon, put it in a folder or hide it; add HDMI and other inputs to Home.
-- **Icon library**: popular apps get ready-made 16:9 tile pictures, several for some apps, picked on your phone, each named with where it came from: a set drawn by [le5inioo](https://github.com/le5inioo) ([#706](https://github.com/pengchujin/aerial-tv/issues/706)), the apps' own tvOS icons, Aerial's own for system apps, and Dangbei Launcher's.
-- **Control Center**: press Up from the top row to the top right. Inputs, network, settings, volume, brightness and Personalize.
-- **Screensaver**: Apple TV's 114 aerial films, in 4K or 4K Dolby Vision where the TV supports it, your photos, a clock, or local videos sent from your phone ([guide, Chinese](docs/SCREENSAVER_VIDEOS.md)).
-- **Wallpaper**: Bing's photo of the day, fourteen built-ins, photos and videos you upload by scanning a code with your phone, or aerial films that play behind the apps after ten still seconds on Home and stop on the frame showing at any key.
-- **Personalize**: four, five or six apps a row, one or two rows, clock size and corner, app names, focus style and key sounds.
-
-<p align="center">
-  <img src="site/img/folder.jpg" width="49%" alt="An open folder">
-  <img src="site/img/control-center.jpg" width="49%" alt="Control Center">
-</p>
-
-<p align="center">
-  <img src="site/img/screensaver-aerial.jpg" width="49%" alt="Aerial screensaver">
-  <img src="site/img/columns.jpg" width="49%" alt="Personalize, with four, five or six apps per row">
-</p>
+- **Home**: everyday apps on a glass shelf at the bottom, everything else below. Xiaomi's hidden
+  system apps show up too.
+- **Arranging**: long-press OK to move, put in a folder, hide, uninstall, or "open at power-on".
+  HDMI inputs pinned to Home can be given a device type, an icon and a name.
+- **From the phone**: scan the QR code on the TV and get the same grid on the phone — drag to sort,
+  tap to rename, change the icon, file into a folder or hide.
+- **Tile art**: ready-made 16:9 tiles per app, several to choose from.
+- **Control center**: up from the first row — inputs, network, settings, volume, brightness,
+  personalization.
+- **Screensaver**: photos, a clock, or local videos added from the phone
+  ([notes](docs/SCREENSAVER_VIDEOS.md)).
+- **Wallpapers**: Bing's daily picture, the built-in set, and photos or videos sent from the phone.
+- **Personalization**: 4, 5 or 6 apps per row, one or two rows, clock size and position, app names,
+  focus style, key sounds.
 
 ## Install
 
-No root, no system apps touched, and you can undo it. Your computer and TV need to be on the same network.
+No root, no system apps touched, undoable at any time. Computer and TV on the same network.
 
-### 1. Turn on ADB debugging
+**1. Turn on ADB on the TV**: 设置 → 关于 → press 产品型号 repeatedly for developer mode, then
+设置 → 账号与安全 → ADB 调试 and 安装未知来源的应用. The IP is under 设置 → 网络 → 已连接的网络.
 
-The menus on Chinese firmware are in Chinese; their names are in brackets.
-
-| TV | How |
-|---|---|
-| **Xiaomi / Redmi** | Settings (设置) → About (关于) → press Model (产品型号) until developer mode is on, then Settings → Account & Security (账号与安全): turn on ADB debugging (ADB 调试) and Install unknown apps (安装未知来源的应用) |
-| **TCL / FFALCON** | Settings (设置) → About (关于) → Device info (本机信息), quickly press Up Down Left Right, then turn on ADB under More (更多) |
-| **Haier / MOOKA** | Press Source on the TV itself, then Left Left Up Right on the remote; in the factory menu turn on ADB 调试开关 and change nothing else |
-| **Hisense / Vidda** | Settings (设置) → Sound (声音): turn off Dolby Atmos (杜比全景声). In Pro audio settings (专业音响设置) → Balance (声音平衡), quickly alternate OK and Menu until an M shows at the top left, then press Menu for the factory menu. Under Options (选项) change To Fac from U to M, change nothing else, and restart. Then Settings → All settings (全部设置): press Menu repeatedly for the stock Android settings, press Build 7 times, and turn on USB debugging and Wireless debugging in Developer options. The factory menu is risky if pressed wrong, and changing To Fac repeatedly can stop USB working until the TV is reset: change it once ([details](docs/devices/adb-by-brand.md)) |
-| **OPPO (S1 included)** | Settings (设置) → System (系统) → About (关于本机) → Model (设备型号), press Up Up Right Right, then OK. Then Settings → System → Developer options (开发者选项): turn on USB debugging (USB 调试). The IP address is at the bottom of Settings → Network → the connected network |
-| **Other Android TVs** | Settings → Device Preferences → About → press Build 7 times, then turn on USB debugging in Developer options |
-
-The TV's IP address is under Settings → Network → the connected network. The first time you connect, a TV with a USB debugging switch asks whether to allow debugging: choose Always allow. TVs that only offer Wireless debugging show no such prompt; see the next paragraph.
-
-**TVs that only offer Wireless debugging (no USB/network debugging toggle) on Android 11 and later pair before connecting** (such as Sony BRAVIA on Android 14; #747): these TVs have no plain port, so `adb connect <IP>:5555` alone does not work. On the TV open Settings → System → Developer options → **Wireless debugging** → **Pair device with pairing code**, then enter the IP:port from the pairing screen and the 6-digit code on the computer:
-
-```bash
-adb pair 192.168.1.20:37115   # the port on the TV's pairing screen (example; use the TV's)
-# when it asks for the pairing code, type the 6 digits shown on the TV
-adb connect 192.168.1.20:39201   # the other IP:port, on the main Wireless debugging screen (example)
-```
-
-Then install as usual. To use plain `<TV-IP>:5555` from now on, run `adb tcpip 5555` once connected; a computer that has paired does not pair again. `install.sh` and the agent in the [install guide](site/en/agent.md) walk through this step. Some TCL firmwares (Q10M, Q10L, Crane 6 Ultra and similar) have no pairing-code entry at all; there, authorize once over a USB cable as in the by-brand guide below.
-
-A more detailed guide by brand, including TVs that cannot open ADB, is in [docs/devices/adb-by-brand.md](docs/devices/adb-by-brand.md) (Chinese).
-
-### 2. Install
-
-**With an agent (recommended)**: paste this into an agent that can run commands on your computer (Claude Code, Codex, WorkBuddy, Trae, Cursor, Doubao for desktop…):
-
-```text
-Please install Aerial, an open-source home screen for Android TV, on my TV, and make it the home screen the TV starts into.
-TV IP address: <TV-IP>
-Keep ADB debugging on: yes
-
-The install guide is here: https://aerial.qust.me/en/agent.md
-(If you can't open it, use https://raw.githubusercontent.com/pengchujin/aerial-tv/main/site/en/agent.md)
-
-Read the whole guide before you start. Then run the commands yourself on my computer; don't just tell me the steps. Tell me when I need to do something on the TV.
-At the end, paste the raw output of these commands from the "Check" section, not just "it worked":
-- adb shell "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"
-- adb shell settings get secure enabled_accessibility_services
-- adb shell "dumpsys window | grep mCurrentFocus" after pressing Home
-```
-
-Phone apps and web chats, including Doubao on a phone, only tell you the steps; they can't run anything. Use a desktop build that can (Doubao for desktop or Doubao Work, WorkBuddy, Qwen for desktop, Trae, Claude Code, Codex…). When the agent says it's done, check that the `mCurrentFocus` output it pastes includes `com.csc.mitv`.
-
-**USB drive (no computer)**: copy an APK to a USB drive and open it with the TV's file manager.
-
-| Download | For |
-|---|---|
-| [aerial-standard.apk](https://aerial.qust.me/download/aerial-standard.apk) | Android 5.0 and later; try this first |
-| [aerial-guard.apk](https://aerial.qust.me/download/aerial-guard.apk) | when standard is refused because the TV won't install home-screen apps |
-
-Then press Home: if Android asks which app to use, choose Aerial, then Always, and you're done (stock Android TV usually works this way). If Home goes straight back to the old launcher without asking (most Chinese-brand TVs), open Aerial from the app list; it shows "Make Aerial Your Home Screen", whose entries open the TV's settings for the home guard (Accessibility) and notification access. If the TV's settings don't have them, Aerial works only as an ordinary app; to take over Home, run the command below or hand it to an agent once (it installs over, settings stay).
-
-**Without a computer**: users have installed Aerial with the phone apps Beetle ADB (甲壳虫 ADB 助手) and Super Xiaoai (超级小爱); we haven't tested each one. The steps are the same as the Windows ones above; once it's installed, run the check from a computer if you can (see [Check](site/en/agent.md#check-required)).
-
-**One command (macOS / Linux)**:
-
-```bash
-curl -fsSL https://aerial.qust.me/install.sh | KEEP_ADB=1 TV=192.168.1.20 bash
-```
-
-On a TV that only offers Wireless debugging (step 1), `export ADB_PAIR=<pairing-screen IP:port> ADB_CODE=<6-digit code> ADB_CONNECT=<main-screen IP:port>` before running that command; one with no pairing-code entry (TCL Q10M, Q10L, Crane 6 Ultra and similar) first follows the [by-brand guide](docs/devices/adb-by-brand.md), authorizing once over a USB cable and running `adb tcpip 5555`, then runs the command as usual.
-
-**By hand**: download [aerial-standard.apk](https://aerial.qust.me/download/aerial-standard.apk). On a TV that only offers Wireless debugging (step 1), do one of these first, then run the commands:
-
-- **With a pairing-code entry** (Sony BRAVIA on Android 14 and similar): pair as in step 1 and run `adb tcpip 5555` once connected, so the first line of the commands is 5555; without that, use the IP:port from the main Wireless debugging screen on the first line; the rest is the same.
-- **Without a pairing-code entry** (TCL Q10M, Q10L, Crane 6 Ultra and similar): follow the [by-brand guide](docs/devices/adb-by-brand.md) to connect the TV to a computer with a USB cable, then run `adb tcpip 5555` once authorized; until then, the first line's `adb connect <TV-IP>:5555` does not work.
+**2. Install**
 
 ```bash
 adb connect 192.168.1.20:5555
-adb install -r aerial-standard.apk
+adb install -r MiTV.apk
 adb shell pm grant com.csc.mitv android.permission.WRITE_SECURE_SETTINGS
-adb shell cmd notification allow_listener com.csc.mitv/com.csc.mitv.guard.RevivalListener
 adb shell appops set com.csc.mitv SYSTEM_ALERT_WINDOW allow
+adb shell appops set com.csc.mitv REQUEST_INSTALL_PACKAGES allow
 adb shell am start -n com.csc.mitv/.MainActivity
 adb shell cmd package compile -m speed -f com.csc.mitv
 ```
 
-The last line makes Aerial smoother on the TV: run it about 5 seconds after Aerial shows, and it takes some tens of seconds. Without it, Aerial is only compiled at its next update from Control Center.
-
-On Windows, use an agent, or follow the Windows steps in the [install guide](site/en/agent.md).
-
-**Updating**: from 1.32, Control Center shows New Version when there is one; choose Download and Install there and confirm in the TV's own installer (checked on Xiaomi and TCL). Aerial comes back afterwards with every setting kept. On TVs that do not let apps install apps, updating means running the install command again: the update page has a QR code that opens this TV's command on a phone, ready to copy or to hand to an agent. 1.31 and earlier have no such button, so this once, run the install command again.
-
-### Undo
+The last line compiles it ahead of time: run it a few seconds after Home shows up and give it a
+minute. Or let the script do connect, install, grants and the home check in one go:
 
 ```bash
-curl -fsSL https://aerial.qust.me/install.sh | TV=192.168.1.20 bash -s restore
+TV=192.168.1.20 APK_FILE=MiTV.apk tools/install.sh
 ```
 
-Add `--uninstall` (`bash -s restore --uninstall`) to remove Aerial as well. Without bash (Windows), the adb commands one by one are under [Undo in the install guide](site/en/agent.md#undo).
+**3. Make it the home screen**: press Home and pick 小米桌面, then 始终. Most Xiaomi TVs pin Home to
+PatchWall, so `install.sh` takes the HOME role only where PatchWall is not installed (forcing it left
+the short press of the power key broken, #848) and otherwise points you at the TV's own setting.
 
-To have an AI do it (it needs to run commands on a computer), paste this:
+**Undo**: `TV=192.168.1.20 tools/restore.sh` (add `--uninstall` to remove the app). If the HOME role
+was set, restart the TV once to get PatchWall back.
 
-```text
-Please follow the "Undo" section of https://aerial.qust.me/en/agent.md to give my TV (IP address: <TV-IP>) its original home screen back, without uninstalling Aerial.
-Run the commands yourself on my computer, and at the end paste the raw output of settings get secure enabled_accessibility_services and of dumpsys window | grep mCurrentFocus after pressing Home.
-```
+## Supported models
 
-### Troubleshooting
+| Model | System | Status |
+|---|---|---|
+| MiTV-MFTR0 (Redmi X65 2026), MFFU0, MTSU0 | Android 14 | ✅ daily use |
+| MiTV-ASTR0, ASTP0, ASTP1, NSOP0, MFTP0 | Android 9 / 11 / 14 | ✅ |
+| 小米电视 4 / 4A / 4X / 3S, 小米盒子 4 | Android 6 | ✅ |
+| 小米电视 2S | Android 5.1 | ✅ |
+| MiTV-MTTP0 (low memory) | Android 9 | ✅ a few seconds to come back when memory is tight |
+| 小米电视 2 (MiTV2-49) | Android 4.3 | ❌ too old (the UI needs 5.0) |
 
-- **Will it work on my TV?** See [Supported TVs](#supported-tvs) below.
-
-- **Installed only the APK from a USB stick**: from 1.32 Aerial has an icon in the TV's app list and, when opened, shows how to make it the Home screen. With the APK alone, Home, power-on and wake still go to the old launcher; run the command above or hand it to an agent once more (it installs over, settings stay).
-- **TCL shows a 多屏互动 prompt**: press Right, then OK, to choose 同意 (Agree).
-- **Skyworth: `adb install` fails with `INSTALL_FAILED_USER_RESTRICTED`**: run `adb shell settings put global verifier_verify_adb_installs 0`, then install again (from a user's report; see the [agent guide](site/en/agent.md#common-cases)).
-- **The firmware won't install home-screen apps**: add `-s guard` to the end of the command, or use [aerial-guard.apk](https://aerial.qust.me/download/aerial-guard.apk).
-- **What `KEEP_ADB=1` does**: Xiaomi turns ADB off after standby; with it, Aerial turns it back on so you can update later.
-- **ADB is on but the computer cannot connect**: a proxy or VPN on the computer in TUN mode can take over local connections; turn TUN off and connect again ([#1923](https://github.com/pengchujin/aerial-tv/issues/1923)).
-- **Do my apps, subscriptions, Xiaoai, account and cable TV stay?** Yes. Aerial only replaces the home screen. The old home screen is in the app list (Xiaomi Video and PatchWall open from the 桌面 tile), and Xiaoai, the Xiaomi account and cable TV work as before. A boot ad comes from the firmware and stays.
-
-## How it stays your home screen
-
-Most TVs sold in China only accept their own home screen and clear third-party apps in standby. So Aerial uses an accessibility service to switch back whenever the stock home screen appears (it only looks at which window is in front, never at what's on screen), and a notification listener to get the system to restart it after a kill (it reads no notifications). Old Xiaomi sets on Android 6 report no window changes from their home screen, so there the guard reads the system's usage stats; it also knows the home screens some Coocaa and Skyworth firmware start in their own way. Stock Android TV needs none of this: Aerial is simply the default home screen.
-
-## Supported TVs
-
-✅ works　⚠️ works with limits　❌ can't take over yet. Mostly from user reports; the linked notes (Chinese) have details.
-
-| Brand | Models | System | Status |
-|---|---|---|---|
-| Xiaomi / Redmi | MiTV-MFTR0 (Redmi X65 2026), MFFU0, MTSU0 (S65 Mini LED 2026) | Android 14 | ✅ In daily use ([MFTR0](docs/devices/xiaomi-mitv-mftr0.md), [MFFU0](docs/devices/xiaomi-mitv-mffu0.md), [MTSU0](docs/devices/xiaomi-mitv-mtsu0.md)) |
-| Xiaomi / Redmi | MiTV-ASTR0 (Redmi A Pro 75, HyperOS 2) | Android 11 | ✅ Home, reboot, standby wake, volume and brightness work ([#1042](https://github.com/pengchujin/aerial-tv/issues/1042)); two HDMI ports on the set but four registered by the firmware, the next version lists two; the real remote's Home shows Xiaomi's launcher for a moment first ([#1517](https://github.com/pengchujin/aerial-tv/issues/1517)) |
-| Xiaomi / Redmi | MiTV-ASTR0 (HyperOS, Android 14 firmware) | Android 14 | ✅ Home, power cycle, standby wake, inputs, volume and brightness, aerial screensaver and the phone page all work; at boot Xiaomi's home shows for a few seconds before Aerial ([#1942](https://github.com/pengchujin/aerial-tv/issues/1942)) |
-| Xiaomi | MiTV-ASTP0, ASTP1, NSOP0, MFTP0 | Android 9 | ✅ MFTP0 takes 30–60 s to come back after the system clears it ([notes](docs/devices/xiaomi-mitv-mftp0.md)) |
-| Xiaomi | Mi TV 4 / 4A / 4X / 3S, Mi Box 4 | Android 6 | ✅ From 1.43; Home takes a few seconds to return to Aerial ([notes](docs/devices/xiaomi-android6.md)) |
-| Xiaomi | Mi TV 2S (MIUITV 1.3.33) | Android 5.1 | ✅ Full app installed from USB; with Home Guard turned on from Control Center, Home, power cycle and standby wake return to Aerial ([#1237](https://github.com/pengchujin/aerial-tv/issues/1237)) |
-| Xiaomi | Mi TV 2 (MiTV2-49) | Android 4.3 | ❌ Too old (5.0 needed), and the firmware opens Xiaomi's launcher by component on Home ([#770](https://github.com/pengchujin/aerial-tv/issues/770)) |
-| Xiaomi (Fengmi) | Ultraman series projector | Android 9 | ✅ ([notes](docs/devices/xiaomi-ultraman-projector.md)) |
-| Xiaomi | MiTV-MTTP0 (low RAM) | Android 9 | ✅ Home, boot, wake and inputs pass; a few seconds back to Aerial when memory is tight ([#1285](https://github.com/pengchujin/aerial-tv/issues/1285)) |
-
-- **Android 4.0–4.4**: not supported (the UI framework needs 5.0, and the Lite build is gone).
-- **Not supported**: TVs and boxes that are not Xiaomi / Redmi (this build keeps the Xiaomi adaptation only), and Android older than 4.0.
-- **Can't open ADB**: old LeTV sets, Honor Vision, old Konka models (no version number to tap).
-- **Slow or low-memory TVs**: from 1.48 Aerial picks Lite effects on its own (solid panels, no highlights); you can also choose it in Personalize → Effects.
-
-<a id="adapt"></a>
-
-### Installed, but something is off? Help adapt Aerial to your TV
-
-Home goes back to the old launcher, standby or a restart ends there, an input opens the wrong port, the brightness slider does nothing. Pick one:
-
-**1. Hand it to an agent (easiest)**: send this to an agent that can run commands on your computer. It tests the TV, fixes on the spot what it can (input numbers, say), and writes a report for you to read before it is posted.
-
-```text
-Please adapt Aerial to my TV, following https://aerial.qust.me/en/adapt.md
-TV IP: <tv-ip>
-What is wrong: <e.g. Home goes back to the old launcher / HDMI 2 opens HDMI 1 / ends on the old launcher after standby>
-
-Read the whole guide first, then run the commands on my computer yourself instead of listing them.
-Ask me before a standby test or restarting the TV; do not uninstall or disable any system app.
-Show me the finished report, and post it to GitHub only once I agree.
-```
-
-**2. Send it from your phone**: Control Center → Personalize, scan the QR code, and at the bottom of the phone page choose Report a Problem → Show Diagnostics → Report on GitHub. The model and the version fill the [device support form](https://github.com/pengchujin/aerial-tv/issues/new?template=device.yml), and the diagnostics are copied for you to paste.
-
-On a computer you can also run `curl -fsSL https://aerial.qust.me/tools/report.sh | TV=<tv-ip> bash` (reads only) and `curl -fsSL https://aerial.qust.me/tools/selftest.sh | TV=<tv-ip> bash` (presses Home, opens the settings, checks that Aerial comes back) and paste both into the form. The diagnostics hold no accounts, addresses, Wi-Fi names or app lists. If your TV just works, tell others with the [works-on-my-TV form](https://github.com/pengchujin/aerial-tv/issues/new?template=works.yml).
+Other brands are out of scope in this version; Android 4.x cannot run it.
 
 ## Development
 
-Needs JDK 17 and Android SDK 36.
+JDK 17 and Android SDK 36.
 
 ```bash
-./gradlew assembleStandardRelease assembleGuardRelease
-BUILD=1 KEEP_ADB=1 TV=<TV-IP> tools/install.sh
+./gradlew assembleRelease
+BUILD=1 TV=<tv-ip> tools/install.sh
 ```
 
-See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for the code, [HANDOFF.md](docs/HANDOFF.md) for the current state and rules, and [docs/devices/](docs/devices/) for notes on each TV.
+See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for the code and [AGENTS.md](AGENTS.md) for the rules.
 
 ## License
 
-[MIT](LICENSE). The Inter font is under the [SIL Open Font License](FONT-LICENSE-OFL.txt). System app icons use [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). The icon library's pictures belong to their authors: the set by [le5inioo](https://github.com/le5inioo) comes from [#706](https://github.com/pengchujin/aerial-tv/issues/706) (originals and names in his [aerial-mitv-mftr0](https://github.com/le5inioo/aerial-mitv-mftr0/tree/main/docs/tile-icons), MIT); the tvOS icons and Dangbei Launcher's pictures belong to each app and to Dangbei. The phone page names the source of every picture. The list of Chinese cities for the weather is from [GeoNames](https://www.geonames.org) (CC BY 4.0), the weather from [Open-Meteo](https://open-meteo.com).
+[MIT](LICENSE). Inter is under the [SIL Open Font License](FONT-LICENSE-OFL.txt). System app icons
+come from [Material Symbols](https://github.com/google/material-design-icons) (Apache 2.0). The city
+table for weather comes from [GeoNames](https://www.geonames.org) (CC BY 4.0), the weather itself
+from [Open-Meteo](https://open-meteo.com).
 
-Aerial is an independent open-source project, not affiliated with Apple, Xiaomi, TCL or any other company. The aerial films belong to Apple and play from Apple's servers; the photo of the day comes from Bing.
+Built on [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv) (MIT). Not affiliated with
+Apple or Xiaomi.

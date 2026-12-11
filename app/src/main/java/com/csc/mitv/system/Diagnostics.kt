@@ -11,12 +11,9 @@ import android.os.Build
 import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.WindowManager
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import com.csc.mitv.BuildConfig
-import com.csc.mitv.guard.GuardSetup
-import com.csc.mitv.guard.HomeGuardService
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.update.Updates
 import com.csc.mitv.wallpaper.PhoneServer
@@ -70,7 +67,7 @@ object Diagnostics {
         appendLine("### Aerial diagnostics")
         appendLine()
         appendLine("```")
-        appendLine("Aerial      ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.FLAVOR}, package ${context.packageName}, installer ${installer(context) ?: "-"}")
+        appendLine("Aerial      ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), package ${context.packageName}, installer ${installer(context) ?: "-"}")
         appendLine("Device      ${Build.MANUFACTURER} / ${Build.BRAND} / ${Build.MODEL} (device ${Build.DEVICE}, product ${Build.PRODUCT}, hardware ${Build.HARDWARE}, board ${Build.BOARD})")
         appendLine("Android     ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})" + if (Build.VERSION.SDK_INT >= 23) ", patch ${Build.VERSION.SECURITY_PATCH}" else "")
         appendLine("Build       ${Build.DISPLAY}")
@@ -92,33 +89,18 @@ object Diagnostics {
         runCatching { pm.queryIntentActivities(homeIntent, 0) }.getOrDefault(emptyList()).forEach {
             appendLine("  candidate ${it.activityInfo.packageName}/${it.activityInfo.name} priority=${it.priority}")
         }
-        HomeGuardService.stockHomes()?.forEach { (pkg, classes) -> appendLine("  guard keeps away $pkg: ${classes.joinToString()}") }
         appendLine("```")
 
         appendLine()
         appendLine("**Takeover**")
         appendLine("```")
-        val accessibility = secure(context, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-        appendLine("Home Guard  enabled=${accessibility?.contains("${context.packageName}/") == true} running=${HomeGuardService.isRunning}")
-        appendLine("  accessibility services: ${accessibility ?: "-"}")
-        appendLine("Revival     notification listener allowed=${NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)}, revivals in 10 min=${GuardSetup.revivedOften(context).let { if (it) "3 or more" else "fewer than 3" }}")
         appendLine("Grants      WRITE_SECURE_SETTINGS=${granted(context, Manifest.permission.WRITE_SECURE_SETTINGS)}" +
             " overlay=${Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context)}" +
             " WRITE_SETTINGS=${Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(context)}" +
             " install=${Build.VERSION.SDK_INT < 26 || pm.canRequestPackageInstalls()}" +
             " location=${granted(context, Manifest.permission.ACCESS_FINE_LOCATION)}" +
-            " usage=${HomeGuardService.usageStatsAllowed(context)}" + restrictedSettings(context))
-        // Home Guard on with the two grants it falls back on gone looked healthy everywhere but in
-        // the two flags above, which nobody read (NVIDIA SHIELD, issue #1799): say it plainly.
-        if (accessibility?.contains("${context.packageName}/") == true) {
-            val missing = listOfNotNull(
-                "usage stats".takeUnless { HomeGuardService.usageStatsAllowed(context) },
-                "notification listener".takeUnless { NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName) },
-            )
-            if (missing.isNotEmpty()) appendLine("  Home Guard lacks: ${missing.joinToString()}; the install command's repair (or a new install) grants them again")
-        }
-        appendLine("ADB         adb_enabled=${global(context, Settings.Global.ADB_ENABLED)} keep_adb=${GuardSetup.keepAdb(context)} guard_off_in_standby=${GuardSetup.offInStandby(context)}" +
-            (GuardSetup.keepAdbEnded(context)?.let { " keep_adb_ended=($it)" } ?: ""))
+            " usage=${usageStatsAllowed(context)}" + restrictedSettings(context))
+        appendLine("ADB         adb_enabled=${global(context, Settings.Global.ADB_ENABLED)}")
         appendLine("Screensaver enabled=${secure(context, "screensaver_enabled")} components=${secure(context, "screensaver_components")} Aerial's=${Wallpapers.screensaver}")
         // TCL's "open at power-on", which install.sh sets and Aerial cannot write back itself (a
         // private system setting): whether an update left it, for a report like issue #1781's.
@@ -133,10 +115,7 @@ object Diagnostics {
         appendLine("Frames      ${FrameStats.summary()}")
         appendLine("Settings    focus=${AerialSettings.focusStyle.key} one_row=${AerialSettings.oneRowHome} columns=${AerialSettings.homeColumns} peek=${AerialSettings.peekNextRow} names=${AerialSettings.showAllNames} plate=${AerialSettings.homePlate} boot_source=${AerialSettings.bootSource != null} boot_app=${AerialSettings.bootApp}")
         appendLine("            clock_hours=${AerialSettings.clockHours.key} home_locked=${AerialSettings.homeLocked} photo_minutes=${AerialSettings.photoMinutes} cec_switch=${AerialSettings.cecSwitch} hidden_sources=${AerialSettings.hiddenSources.size} volume_external=${SystemProbe.volume(context).external}")
-        runCatching { com.csc.mitv.wallpaper.AerialStream.usage(context) }.getOrNull()?.let { (used, limit) ->
-            appendLine("Aerials     quality=${AerialSettings.aerialQuality.key} films=${com.csc.mitv.wallpaper.AerialSet.films(context).joinToString(",") { it.id.take(8) }} cache=${used / 1_048_576}/${limit / 1_048_576} MB")
-        }
-        appendLine("            wallpaper=${com.csc.mitv.wallpaper.Wallpapers.selectedId.substringBefore('/')} always_moves=${AerialSettings.wallpaperAlwaysMoves} quality=${AerialSettings.aerialQuality.key} weather=${AerialSettings.showWeather} saver_clock=${AerialSettings.screensaverClock} saver_caption=${AerialSettings.screensaverCaption}")
+        appendLine("            wallpaper=${com.csc.mitv.wallpaper.Wallpapers.selectedId.substringBefore('/')} always_moves=${AerialSettings.wallpaperAlwaysMoves} weather=${AerialSettings.showWeather} saver_clock=${AerialSettings.screensaverClock} saver_caption=${AerialSettings.screensaverCaption}")
         runCatching { com.csc.mitv.ui.home.filmGlassReport(context) }.getOrNull()?.let { appendLine("            film glass $it") }
         runCatching { com.csc.mitv.weather.Weather.diagnostics() }.getOrNull()?.let { appendLine("Weather     $it") }
         appendLine("```")
@@ -257,6 +236,18 @@ object Diagnostics {
         val source = runCatching { context.packageManager.getInstallSourceInfo(context.packageName).packageSource }.getOrNull()
         return " package_source=${source ?: "unknown"}"
     }
+
+    /** Whether usage stats may be read (kids mode's look at the app in front). */
+    private fun usageStatsAllowed(context: Context): Boolean = runCatching {
+        val ops = context.getSystemService<android.app.AppOpsManager>() ?: return@runCatching false
+        val mode = if (Build.VERSION.SDK_INT >= 29) {
+            ops.unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
+        }
+        mode == android.app.AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
 
     private fun granted(context: Context, permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

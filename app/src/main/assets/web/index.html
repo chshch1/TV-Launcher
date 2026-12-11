@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<title>Aerial</title>
+<title>小米桌面</title>
 <style>
   :root {
     --bg: #f2f2f7; --card: #ffffff; --label: #000; --secondary: rgba(60,60,67,.6); --tertiary: rgba(60,60,67,.3);
@@ -335,11 +335,9 @@
 
   <h2 class="big" data-i18n="screensaver"></h2>
   <div class="list" id="ss" role="radiogroup" data-i18n-aria-label="screensaver_short">
-    <button class="item" role="radio" data-mode="aerial"><span class="txt"><span data-i18n="ss_aerial"></span><span class="sub" data-i18n="hint_aerial"></span></span><svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <button class="item" role="radio" data-mode="photos"><span class="txt"><span data-i18n="ss_photos"></span><span class="sub" data-i18n="hint_photos"></span></span><svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <button class="item" role="radio" data-mode="clock"><span class="txt"><span data-i18n="ss_clock"></span><span class="sub" data-i18n="hint_clock"></span></span><svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <button class="item" role="radio" data-mode="videos"><span class="txt"><span data-i18n="ss_videos"></span><span class="sub" data-i18n="hint_videos"></span></span><svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-    <button class="item" role="radio" data-mode="sleep" hidden><span class="txt"><span data-i18n="ss_sleep"></span><span class="sub" data-i18n="hint_sleep"></span></span><svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
   </div>
   <p class="foot" id="ssFoot"></p>
   <div class="list" id="ssTimeBox" style="margin-top:10px">
@@ -387,7 +385,6 @@
 
   <!-- Its own group, after what only describes the TV: an action, not a fact about it. Blue as
        iOS Settings' Shut Down: it turns the TV off for now, it deletes nothing. -->
-  <div class="list" id="powerBox" hidden style="margin-top:10px"><button class="item tint center" id="powerOff" data-i18n="power_off"></button></div>
 
   <h2 data-i18n="feedback_h"></h2>
   <div class="list"><button class="item tint center" id="diagBtn" data-i18n="diag_show"></button></div>
@@ -424,12 +421,11 @@ let state = null, stateJson = '';
 
 // The language: ?lang=ru in the address, else the one picked under More (kept on the phone), else the
 // first of the phone's preferred languages that has a table, else English. Keys are in KEYS, one array of texts per language.
-const KEYS = ["screensaver", "screensaver_short", "ss_aerial", "ss_photos", "ss_clock", "focus", "focus_high", "focus_standard", "weather", "city_ph", "set", "upload_label", "feedback_h", "feedback_hint", "diag_show", "diag_copy", "diag_github", "hint_aerial", "hint_photos", "hint_clock", "g_live", "g_live_sub", "g_daily", "g_daily_sub", "g_photo", "g_builtin", "g_auto", "toast_wallpaper", "aria_delete", "confirm_delete", "wx_clear", "wx_partlycloudy", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_thunder", "wx_chosen", "wx_auto_btn", "toast_auto", "wx_guessed", "wx_none", "tag_source", "aria_rename", "toast_renamed", "toast_name_reset", "toast_rename_fail", "aria_reset_icon", "toast_icon_reset", "focus_hint_standard", "focus_hint_high", "daily_title", "daily_caption", "rotate_title", "rotate_caption", "empty_photos", "add_second", "toast_tv_updated", "sending_n", "toast_added", "toast_no_photos", "toast_send_fail", "toast_city_set", "toast_city_nf", "toast_set_fail", "toast_sending_icon", "toast_icon_set", "toast_icon_bad", "diag_collecting", "toast_diag_fail", "toast_copied", "toast_copy_manual", "language", "hint_follows", "ss_videos", "hint_videos", "videos_h", "videos_upload", "videos_hint", "videos_empty", "confirm_video_delete", "toast_videos_added", "toast_video_bad", "sending_video", "hint_system", "tab_home", "tab_more", "current_wp", "cancel", "save", "name_ph", "rename_hint", "change_icon", "this_tv", "folder_count", "folder_ph", "inputs_h", "inputs_hint", "rename_hint_app", "was_named", "arrange_hint", "arrange_unready", "hidden_h", "hidden_none", "hidden_locked", "show_app", "hide_app", "to_folder", "new_folder", "out_of_folder", "ungroup", "ungroup_confirm", "folder_hint", "toast_hidden", "toast_shown", "toast_in_folder", "toast_out_folder", "toast_ungrouped", "tab_looks", "looks_title", "show_on_home", "source_device", "source_plain", "source_device_hint", "tv_model", "sw_always", "sw_always_sub", "sw_weather", "sw_saver_time", "sw_saver_time_sub", "sw_saver_place", "sw_saver_place_sub", "g_source_sub", "icon_h", "icon_library", "icon_own", "icon_custom", "toast_icon_picked", "drop_hint", "drop_sub", "drop_none", "toast_diag_paste", "kids_h", "elders_h", "kids_used", "kids_left", "kids_nolimit", "kids_allowed", "kids_lock_day", "kids_lock_late", "kids_lock_break", "kids_pin_ph", "kids_unlock", "kids_wrong", "kids_need_pin", "kids_locked_foot", "kids_add", "kids_day", "kids_leave_k", "kids_leave_e", "kids_paused", "kids_resume", "kids_min", "kids_hm", "kids_erase", "kids_hr", "kids_both", "kids_off_line", "kids_settings", "kids_no_pin", "kids_pin_foot", "ks_meta", "ks_on", "ks_on_sub", "ks_block", "ks_block_sub", "ks_block_noguard", "ks_time_h", "ks_weekday", "ks_weekend", "ks_minutes", "ks_nolimit", "ks_window", "ks_from", "ks_to", "ks_break", "ks_break_every", "ks_break_len", "ks_time_foot", "ks_apps", "ks_apps_sub", "ks_input", "ks_save", "ks_saved", "ks_invalid", "ks_for", "wx_temp", "ss_sleep", "hint_sleep", "power_off", "power_off_confirm", "power_off_done", "power_off_fail", "icon_more", "icon_more_hint", "icon_more_fail", "icon_search_ph", "icon_search_none", "toast_pinned", "toast_unpinned"];
+const KEYS = ["screensaver", "screensaver_short", "ss_photos", "ss_clock", "focus", "focus_high", "focus_standard", "weather", "city_ph", "set", "upload_label", "feedback_h", "feedback_hint", "diag_show", "diag_copy", "diag_github", "hint_photos", "hint_clock", "g_live", "g_live_sub", "g_daily", "g_daily_sub", "g_photo", "g_builtin", "g_auto", "toast_wallpaper", "aria_delete", "confirm_delete", "wx_clear", "wx_partlycloudy", "wx_cloudy", "wx_fog", "wx_rain", "wx_snow", "wx_thunder", "wx_chosen", "wx_auto_btn", "toast_auto", "wx_guessed", "wx_none", "tag_source", "aria_rename", "toast_renamed", "toast_name_reset", "toast_rename_fail", "aria_reset_icon", "toast_icon_reset", "focus_hint_standard", "focus_hint_high", "daily_title", "daily_caption", "rotate_title", "rotate_caption", "empty_photos", "add_second", "toast_tv_updated", "sending_n", "toast_added", "toast_no_photos", "toast_send_fail", "toast_city_set", "toast_city_nf", "toast_set_fail", "toast_sending_icon", "toast_icon_set", "toast_icon_bad", "diag_collecting", "toast_diag_fail", "toast_copied", "toast_copy_manual", "language", "hint_follows", "ss_videos", "hint_videos", "videos_h", "videos_upload", "videos_hint", "videos_empty", "confirm_video_delete", "toast_videos_added", "toast_video_bad", "sending_video", "hint_system", "tab_home", "tab_more", "current_wp", "cancel", "save", "name_ph", "rename_hint", "change_icon", "this_tv", "folder_count", "folder_ph", "inputs_h", "inputs_hint", "rename_hint_app", "was_named", "arrange_hint", "arrange_unready", "hidden_h", "hidden_none", "hidden_locked", "show_app", "hide_app", "to_folder", "new_folder", "out_of_folder", "ungroup", "ungroup_confirm", "folder_hint", "toast_hidden", "toast_shown", "toast_in_folder", "toast_out_folder", "toast_ungrouped", "tab_looks", "looks_title", "show_on_home", "source_device", "source_plain", "source_device_hint", "tv_model", "sw_always", "sw_always_sub", "sw_weather", "sw_saver_time", "sw_saver_time_sub", "sw_saver_place", "sw_saver_place_sub", "g_source_sub", "icon_h", "icon_library", "icon_own", "icon_custom", "toast_icon_picked", "drop_hint", "drop_sub", "drop_none", "toast_diag_paste", "kids_h", "elders_h", "kids_used", "kids_left", "kids_nolimit", "kids_allowed", "kids_lock_day", "kids_lock_late", "kids_lock_break", "kids_pin_ph", "kids_unlock", "kids_wrong", "kids_need_pin", "kids_locked_foot", "kids_add", "kids_day", "kids_leave_k", "kids_leave_e", "kids_paused", "kids_resume", "kids_min", "kids_hm", "kids_erase", "kids_hr", "kids_both", "kids_off_line", "kids_settings", "kids_no_pin", "kids_pin_foot", "ks_meta", "ks_on", "ks_on_sub", "ks_block", "ks_block_sub", "ks_block_noguard", "ks_time_h", "ks_weekday", "ks_weekend", "ks_minutes", "ks_nolimit", "ks_window", "ks_from", "ks_to", "ks_break", "ks_break_every", "ks_break_len", "ks_time_foot", "ks_apps", "ks_apps_sub", "ks_input", "ks_save", "ks_saved", "ks_invalid", "ks_for", "wx_temp", "icon_more", "icon_more_hint", "icon_more_fail", "icon_search_ph", "icon_search_none", "toast_pinned", "toast_unpinned"];
 const TEXTS = {
  "zh": [
   "屏幕保护程序",
   "屏保",
-  "航拍",
   "照片",
   "时钟",
   "焦点样式",
@@ -440,15 +436,14 @@ const TEXTS = {
   "设置",
   "添加照片",
   "反馈问题",
-  "这台电视上 Aerial 有问题，或者想让 Aerial 适配它：复制诊断信息，贴进 GitHub 的「机型适配」反馈里。里面是机型、系统版本、桌面接管状态、信号源和 Aerial 的日志，不含账号、Wi-Fi 名称、IP 地址和照片。",
+  "这台电视上小米桌面有问题：复制诊断信息，贴进反馈里。里面是机型、系统版本、桌面状态、信号源和日志，不含账号、Wi-Fi 名称、IP 地址和照片。",
   "显示诊断信息",
   "复制",
   "去 GitHub 反馈",
-  "播放 Apple TV 航拍影片，画面会标出所在的地点。",
   "轮播每日精选和你的照片。",
   "大号时钟，配合当前壁纸。",
   "动态",
-  "航拍和你的视频。航拍在主屏幕上一直播放；你的视频默认停 10 秒后播放，按键停在当前画面。",
+  "你的照片和视频。照片一直在，视频默认停 10 秒后播放，按键停在当前画面。",
   "每日精选",
   "每天自动更新的风景摄影",
   "我的照片",
@@ -500,7 +495,7 @@ const TEXTS = {
   "已复制",
   "请长按文本框全选后复制",
   "语言",
-  "还没选过，跟随壁纸：航拍壁纸配航拍，其他壁纸配照片，并从这张壁纸开始。选一个就固定下来。",
+  "还没选过，跟着壁纸走：照片、视频类壁纸配照片屏保，其他壁纸也用照片。选一个就固定下来。",
   "视频",
   "离线轮播已添加的视频；没有可播放的视频时显示照片。",
   "我的视频",
@@ -511,7 +506,7 @@ const TEXTS = {
   "视频：添加 {n} 段，失败 {failed} 段",
   "无法保存，请检查视频格式和电视剩余空间",
   "正在发送 {n} / {total}…",
-  "在电视的个性化里选了「系统内置」：用电视自带的屏保。在这里选一种就改回 Aerial 的屏保。",
+  "在电视的个性化里选了「系统内置」：用电视自带的屏保。在这里选一种就改回小米桌面的屏保。",
   "主屏幕",
   "更多",
   "当前壁纸",
@@ -556,12 +551,12 @@ const TEXTS = {
   "按键也不停，背景压暗一点；进入下面的 App 时停下。",
   "在主屏幕显示天气",
   "屏保显示时间",
-  "航拍和照片屏保。时间和地名会不时挪一点位置，避免烧屏。",
+  "照片屏保上显示时间，时间和地名会不时挪一点位置，避免烧屏。",
   "屏保显示地点",
-  "航拍屏保左下角的地名，照片屏保的图片标题。",
+  "照片屏保左下角的图片标题。",
   "信号源的实时画面当背景，没有声音。往下选 App 时换成磨砂背景。",
   "图标",
-  "精选图",
+  "图标库里所有的图，任何一张都能给这个 App 用。图片从网上的图标库加载，手机要能上网。",
   "App 自带",
   "我换的图片",
   "已换图标",
@@ -624,15 +619,9 @@ const TEXTS = {
   "保存失败：时段的结束要晚于开始，分钟数在 0–1440 之间；开启时至少选一个 App。",
   "给谁用",
   "{n}℃",
-  "待机",
-  "不放屏保，时间到了让电视待机，和按电源键一样。很多电视之后只能用电源键开机。",
-  "关闭电视",
-  "关闭电视？电视会待机，和按电源键一样；之后要用遥控器的电源键开机，这个页面打不开电视。",
-  "已让电视待机",
-  "关不了：桌面守护没在运行",
   "从图标库选…",
-  "图标库里所有的图，任何一张都能给这个 App 用。图片从 Aerial 官网加载，手机要能上网。",
-  "图标库没加载出来：电视或手机连不上 Aerial 官网。",
+  "图标库里所有的图，任何一张都能给这个 App 用。图片从网上的图标库加载，手机要能上网。",
+  "图标库没加载出来：电视或手机连不上图标库。",
   "搜索 App 名称或包名",
   "没有找到。换个叫法试试，或者输入包名。",
   "已显示在主屏幕",
@@ -641,7 +630,6 @@ const TEXTS = {
  "en": [
   "Screensaver",
   "Screensaver",
-  "Aerial",
   "Photos",
   "Clock",
   "Focus Style",
@@ -652,15 +640,14 @@ const TEXTS = {
   "Set",
   "Add Photos",
   "Report a Problem",
-  "Something is wrong with Aerial on this TV, or you want Aerial to support it: copy the diagnostics and paste them into a GitHub “Device” issue. They hold the model, the system version, the Home takeover status, the inputs and Aerial’s log, and no accounts, Wi-Fi names, IP addresses or photos.",
+  "Something is wrong with the launcher on this TV: copy the diagnostics and paste them into a report. They hold the model, the system version, the home status, the inputs and the log, and no accounts, Wi-Fi names, IP addresses or photos.",
   "Show Diagnostics",
   "Copy",
   "Report on GitHub",
-  "Plays Apple TV’s aerial films, with the place named on screen.",
   "Cycles through the daily photos and yours.",
   "A big clock over the current wallpaper.",
   "Moving",
-  "Aerial films and your own videos. The aerial films always play on Home; your videos start after 10 seconds still and stop on the frame showing at a key.",
+  "Your own photos and videos. Photos stay; videos start after 10 seconds still and stop on the frame showing at a key.",
   "Daily Photos",
   "Landscape photography, updated every day",
   "My Photos",
@@ -712,7 +699,7 @@ const TEXTS = {
   "Copied",
   "Long-press the text box, select all and copy",
   "Language",
-  "Not chosen yet, so it follows the wallpaper: aerial films with the aerial wallpaper, photos with a picture, starting from that picture. Choose one to keep it.",
+  "Not chosen yet, so it follows the wallpaper: photos with a picture, photos otherwise. Choose one to keep it.",
   "Videos",
   "Loops your videos offline; shows photos when none can play.",
   "My videos",
@@ -723,7 +710,7 @@ const TEXTS = {
   "Videos: {n} added, {failed} failed",
   "Could not save; check the format and free space on the TV",
   "Sending {n} / {total}…",
-  "“System” is chosen on the TV: the TV's own screensaver. Choose one here to use Aerial's again.",
+  "“System” is chosen on the TV: the TV’s own screensaver. Choose one here to use this app’s again.",
   "Home Screen",
   "More",
   "Current Wallpaper",
@@ -768,12 +755,12 @@ const TEXTS = {
   "Keys do not stop it, and it is shaded a little; it stops when you go down to the apps.",
   "Weather on Home",
   "Time on the screensaver",
-  "Aerial and photo screensavers. The time and place name move a little now and then, so nothing burns in.",
+  "The time over the photo screensaver; it and the place name move a little now and then, so nothing burns in.",
   "Place on the screensaver",
-  "The place name bottom left on the aerial screensaver, and the picture’s title on the photo screensaver.",
+  "The picture’s title bottom left on the photo screensaver.",
   "An input's live picture behind Home, without sound. Going down to the apps, it gives way to a frosted background.",
   "Picture",
-  "Ready-made",
+  "Every picture in the icon library; any of them can be this app’s. They load from the online library, so the phone needs the internet.",
   "From the App",
   "My Picture",
   "Picture changed",
@@ -836,15 +823,9 @@ const TEXTS = {
   "Not saved: the hours must end after they start, minutes must be 0–1440, and the mode needs at least one app to be on.",
   "For",
   "{n}°",
-  "Standby",
-  "No screensaver: when the time comes, the TV goes to standby, as with its power button. Many TVs then wake only with the power button.",
-  "Turn Off the TV",
-  "Turn off the TV? It goes to standby, as with its power button. Turn it on again with the remote's power button: this page cannot.",
-  "The TV is going to standby",
-  "Cannot: Home Guard is not running",
   "Choose from the Icon Library…",
-  "Every picture in the icon library; any of them can be this app's. They load from Aerial's website, so the phone needs the internet.",
-  "The icon library did not load: the TV or the phone cannot reach Aerial's website.",
+  "Every picture in the icon library; any of them can be this app’s. They load from the online library, so the phone needs the internet.",
+  "The icon library did not load: the TV or the phone cannot reach it.",
   "Search an app name or package",
   "Nothing found. Try another name for it, or its package name.",
   "Shown on Home",
@@ -853,7 +834,6 @@ const TEXTS = {
  "ru": [
   "Заставка",
   "Заставка",
-  "Аэросъёмка",
   "Фото",
   "Часы",
   "Стиль фокуса",
@@ -864,15 +844,14 @@ const TEXTS = {
   "Задать",
   "Добавить фото",
   "Сообщить о проблеме",
-  "С Aerial на этом телевизоре что-то не так, или вы хотите, чтобы Aerial его поддерживал: скопируйте диагностику и вставьте её в обращение GitHub о моделях. В ней модель, версия системы, статус перехвата главного экрана, источники и журнал Aerial, без учётных записей, названий Wi-Fi, IP-адресов и фото.",
+  "С приложением на этом телевизоре что-то не так: скопируйте диагностику и вставьте её в обращение. В ней модель, версия системы, состояние главного экрана, источники и журнал, без учётных записей, названий Wi-Fi, IP-адресов и фото.",
   "Показать диагностику",
   "Копировать",
   "Сообщить на GitHub",
-  "Воспроизводит аэросъёмку Apple TV, на экране указано место.",
   "Сменяются фото дня и ваши фото.",
   "Большие часы поверх текущих обоев.",
   "Движущиеся",
-  "Аэросъёмка и ваши видео. Аэросъёмка всегда играет на главном экране; ваши видео запускаются через 10 секунд покоя и останавливаются на текущем кадре по кнопке.",
+  "Ваши фото и видео. Фото остаются; видео начинается через 10 секунд, клавиша останавливает кадр.",
   "Фото дня",
   "Пейзажная фотография, обновляется каждый день",
   "Мои фото",
@@ -924,7 +903,7 @@ const TEXTS = {
   "Скопировано",
   "Удерживайте текстовое поле, выделите всё и скопируйте",
   "Язык",
-  "Пока не выбрано, поэтому следует за обоями: аэросъёмка с обоями аэросъёмки, фото с картинкой, начиная с неё. Выберите, чтобы закрепить.",
+  "Пока не выбрано, следует за обоями: фото с картинкой, иначе тоже фото. Выберите, чтобы закрепить.",
   "Видео",
   "Видео повторяются без сети; если они недоступны, показываются фото.",
   "Мои видео",
@@ -935,7 +914,7 @@ const TEXTS = {
   "Видео: добавлено {n}, не удалось {failed}",
   "Не удалось сохранить; проверьте формат и свободное место на ТВ",
   "Отправка {n} / {total}…",
-  "На телевизоре выбрана «Системная»: заставка самого телевизора. Выберите здесь, чтобы вернуть заставку Aerial.",
+  "На телевизоре выбрана «Системная»: заставка самого телевизора. Выберите здесь, чтобы вернуть заставку приложения.",
   "Главный экран",
   "Ещё",
   "Текущие обои",
@@ -980,12 +959,12 @@ const TEXTS = {
   "Кнопки не останавливают, фон чуть затемнён; останавливается у приложений ниже.",
   "Погода на главном экране",
   "Время на заставке",
-  "Заставки с аэросъёмкой и фото. Время и название места иногда слегка сдвигаются, чтобы экран не выгорал.",
+  "Время поверх фото-заставки; оно и название места иногда смещаются, чтобы не выгорал экран.",
   "Место на заставке",
-  "Название места слева внизу на заставке с аэросъёмкой и название снимка на заставке с фото.",
+  "Название картинки слева внизу на фото-заставке.",
   "Живая картинка входа за главным экраном, без звука. Когда вы переходите к приложениям ниже, фон становится матовым.",
   "Картинка",
-  "Готовая",
+  "Все картинки библиотеки значков; любую можно назначить этому приложению. Они загружаются из онлайн-библиотеки, телефону нужен интернет.",
   "Из приложения",
   "Моя картинка",
   "Картинка изменена",
@@ -1048,15 +1027,9 @@ const TEXTS = {
   "Не сохранено: конец должен быть позже начала, минуты — от 0 до 1440, а для включения нужно хотя бы одно приложение.",
   "Для кого",
   "{n}°",
-  "Сон",
-  "Без заставки: по истечении времени телевизор уходит в режим ожидания, как от кнопки питания. Многие телевизоры потом включаются только кнопкой питания.",
-  "Выключить телевизор",
-  "Выключить телевизор? Он уйдёт в режим ожидания, как от кнопки питания. Включить его снова можно кнопкой питания на пульте: эта страница не сможет.",
-  "Телевизор уходит в режим ожидания",
-  "Не удалось: Home Guard не запущен",
   "Выбрать из библиотеки значков…",
-  "Все картинки библиотеки значков; любую можно назначить этому приложению. Они загружаются с сайта Aerial, телефону нужен интернет.",
-  "Библиотека значков не загрузилась: телевизор или телефон не может связаться с сайтом Aerial.",
+  "Все картинки библиотеки значков; любую можно назначить этому приложению. Они загружаются из онлайн-библиотеки, телефону нужен интернет.",
+  "Библиотека значков не загрузилась: телевизор или телефон не может к ней подключиться.",
   "Найти по названию или пакету",
   "Ничего не найдено. Попробуйте другое название или имя пакета.",
   "Показано на главном экране",
@@ -1065,7 +1038,6 @@ const TEXTS = {
  "uk": [
   "Заставка",
   "Заставка",
-  "Аерозйомка",
   "Фото",
   "Годинник",
   "Стиль фокуса",
@@ -1076,15 +1048,14 @@ const TEXTS = {
   "Задати",
   "Додати фото",
   "Повідомити про проблему",
-  "З Aerial на цьому телевізорі щось не так, або ви хочете, щоб Aerial його підтримував: скопіюйте діагностику й вставте її в звернення GitHub про моделі. У ній модель, версія системи, статус перехоплення головного екрана, джерела та журнал Aerial, без облікових записів, назв Wi-Fi, IP-адрес і фото.",
+  "Із застосунком на цьому телевізорі щось не так: скопіюйте діагностику й вставте її у звернення. У ній модель, версія системи, стан головного екрана, джерела та журнал, без облікових записів, назв Wi-Fi, IP-адрес і фото.",
   "Показати діагностику",
   "Копіювати",
   "Повідомити на GitHub",
-  "Відтворює аерозйомку Apple TV, на екрані вказано місце.",
   "Змінюються фото дня та ваші фото.",
   "Великий годинник поверх поточних шпалер.",
   "Рухомі",
-  "Аерозйомка і ваші відео. Аерозйомка завжди грає на головному екрані; ваші відео запускаються через 10 секунд спокою і зупиняються на поточному кадрі за кнопкою.",
+  "Ваші фото й відео. Фото лишаються; відео починається за 10 секунд, клавіша зупиняє кадр.",
   "Фото дня",
   "Пейзажна фотографія, оновлюється щодня",
   "Мої фото",
@@ -1136,7 +1107,7 @@ const TEXTS = {
   "Скопійовано",
   "Утримуйте текстове поле, виділіть усе й скопіюйте",
   "Мова",
-  "Ще не вибрано, тож відповідає шпалерам: аерозйомка зі шпалерами аерозйомки, фото з картинкою, починаючи з неї. Виберіть, щоб закріпити.",
+  "Ще не вибрано, тож відповідає шпалерам: фото з картинкою, інакше теж фото. Виберіть, щоб закріпити.",
   "Відео",
   "Відео повторюються без мережі; якщо вони недоступні, показуються фото.",
   "Мої відео",
@@ -1147,7 +1118,7 @@ const TEXTS = {
   "Відео: додано {n}, не вдалося {failed}",
   "Не вдалося зберегти; перевірте формат і вільне місце на ТБ",
   "Надсилання {n} / {total}…",
-  "На телевізорі вибрано «Системна»: заставка самого телевізора. Виберіть тут, щоб повернути заставку Aerial.",
+  "На телевізорі вибрано «Системна»: заставка самого телевізора. Виберіть тут, щоб повернути заставку застосунку.",
   "Головний екран",
   "Ще",
   "Поточні шпалери",
@@ -1192,12 +1163,12 @@ const TEXTS = {
   "Кнопки не зупиняють, тло трохи затемнене; зупиняється біля застосунків нижче.",
   "Погода на головному екрані",
   "Час на заставці",
-  "Заставки з аерозйомкою і фото. Час і назва місця іноді трохи зсуваються, щоб екран не вигорав.",
+  "Час поверх фото-заставки; він і назва місця іноді зсуваються, щоб екран не вигоряв.",
   "Місце на заставці",
-  "Назва місця зліва внизу на заставці з аерозйомкою і назва знімка на заставці з фото.",
+  "Назва картинки ліворуч унизу на фото-заставці.",
   "Жива картинка входу за головним екраном, без звуку. Коли ви переходите до застосунків нижче, тло стає матовим.",
   "Зображення",
-  "Готове",
+  "Усі картинки бібліотеки значків; будь-яку можна призначити цьому застосунку. Вони завантажуються з онлайн-бібліотеки, телефону потрібен інтернет.",
   "Із застосунку",
   "Моє зображення",
   "Зображення змінено",
@@ -1260,15 +1231,9 @@ const TEXTS = {
   "Не збережено: кінець має бути пізніше за початок, хвилини — від 0 до 1440, а для ввімкнення потрібен хоча б один застосунок.",
   "Для кого",
   "{n}°",
-  "Сон",
-  "Без заставки: коли мине час, телевізор переходить у режим очікування, як від кнопки живлення. Багато телевізорів потім вмикаються лише кнопкою живлення.",
-  "Вимкнути телевізор",
-  "Вимкнути телевізор? Він перейде в режим очікування, як від кнопки живлення. Увімкнути знову можна кнопкою живлення на пульті: ця сторінка не зможе.",
-  "Телевізор переходить у режим очікування",
-  "Не вдалося: Home Guard не запущено",
   "Вибрати з бібліотеки значків…",
-  "Усі картинки бібліотеки значків; будь-яку можна призначити цьому застосунку. Вони завантажуються з сайту Aerial, телефону потрібен інтернет.",
-  "Бібліотека значків не завантажилася: телевізор або телефон не може з'єднатися із сайтом Aerial.",
+  "Усі картинки бібліотеки значків; будь-яку можна призначити цьому застосунку. Вони завантажуються з онлайн-бібліотеки, телефону потрібен інтернет.",
+  "Бібліотека значків не завантажилася: телевізор або телефон не може до неї підключитися.",
   "Знайти за назвою або пакетом",
   "Нічого не знайдено. Спробуйте іншу назву або назву пакета.",
   "Показано на головному екрані",
@@ -1277,7 +1242,6 @@ const TEXTS = {
  "kk": [
   "Экран қорғаушы",
   "Экран қорғаушы",
-  "Аэрожиын",
   "Фотолар",
   "Сағат",
   "Фокус стилі",
@@ -1288,15 +1252,14 @@ const TEXTS = {
   "Орнату",
   "Фото қосу",
   "Мәселе туралы хабарлау",
-  "Осы теледидардағы Aerial-де ақау бар немесе Aerial-дің оны қолдағанын қалайсыз: диагностиканы көшіріп, GitHub-тағы құрылғы туралы өтінішке қойыңыз. Онда модель, жүйе нұсқасы, басты экранды басып алу күйі, көздер және Aerial журналы бар, есептік жазбалар, Wi-Fi атаулары, IP мекенжайлар және фотолар жоқ.",
+  "Осы теледидардағы қолданбада ақау бар: диагностиканы көшіріп, өтінішке қойыңыз. Онда модель, жүйе нұсқасы, басты экран күйі, көздер және журнал бар, есептік жазбалар, Wi-Fi атаулары, IP мекенжайлар және фотолар жоқ.",
   "Диагностиканы көрсету",
   "Көшіру",
   "GitHub-та хабарлау",
-  "Apple TV аэрожиынын ойнатады, экранда орын көрсетіледі.",
   "Күннің фотолары мен өз фотоларыңыз кезектеседі.",
   "Ағымдағы түсқағаз үстіндегі үлкен сағат.",
   "Қозғалмалы",
-  "Аэрожиын және өз бейнелеріңіз. Аэрожиын басты экранда әрдайым ойнайды; бейнелеріңіз 10 секунд тыныштықтан кейін басталып, түймені басқанда ағымдағы кадрда тоқтайды.",
+  "Сіздің фотоларыңыз бен бейнелеріңіз. Фотолар тұрады; бейне 10 секундтан кейін басталады, перне кадрды тоқтатады.",
   "Күннің фотолары",
   "Пейзаждық фотография, күн сайын жаңартылады",
   "Менің фотоларым",
@@ -1348,7 +1311,7 @@ const TEXTS = {
   "Көшірілді",
   "Мәтін өрісін ұзақ басып, барлығын таңдап, көшіріңіз",
   "Тіл",
-  "Әлі таңдалмаған, сондықтан түсқағазға ілеседі: аэрожиын түсқағазымен аэрожиын, сурет түсқағазымен фотолар, сол суреттен бастап. Бекіту үшін біреуін таңдаңыз.",
+  "Әлі таңдалмаған, сондықтан түсқағазға ілеседі: сурет болса фотолар, әйтпесе де фотолар. Бекіту үшін біреуін таңдаңыз.",
   "Бейне",
   "Бейнелер интернетсіз қайталанады; ойнатылмаса, фотолар көрсетіледі.",
   "Менің бейнелерім",
@@ -1359,7 +1322,7 @@ const TEXTS = {
   "Бейне: {n} қосылды, {failed} сәтсіз",
   "Сақтау мүмкін емес; пішімді және теледидардағы бос орынды тексеріңіз",
   "Жіберілуде {n} / {total}…",
-  "Теледидарда «Жүйелік» таңдалған: теледидардың өз экран сақтағышы. Aerial-дікіне қайту үшін осы жерден таңдаңыз.",
+  "Теледидарда «Жүйелік» таңдалған: теледидардың өз экран сақтағышы. Осы жерден таңдап, қолданбаныкіне қайтарыңыз.",
   "Басты экран",
   "Тағы",
   "Ағымдағы түсқағаз",
@@ -1404,12 +1367,12 @@ const TEXTS = {
   "Түймелер тоқтатпайды, фон сәл күңгірт; төмендегі қолданбаларда тоқтайды.",
   "Басты экранда ауа райы",
   "Экран қорғауышта уақыт",
-  "Аэрожиын және фото қорғауыштары. Экран күймес үшін уақыт пен орын атауы анда-санда сәл жылжиды.",
+  "Фото экран сақтағышында уақыт; ол және орын атауы сәл жылжиды, экран күйіп кетпес үшін.",
   "Экран қорғауышта орын",
-  "Аэрожиын экран қорғауышында төменгі сол жақтағы орын атауы, фото экран қорғауышында сурет атауы.",
+  "Фото экран сақтағышының төменгі сол жағындағы сурет атауы.",
   "Кірістің тірі суреті басты экран артында, дыбыссыз. Төмендегі қолданбаларға өткенде күңгірт фонға ауысады.",
   "Сурет",
-  "Дайын",
+  "Белгішелер кітапханасындағы барлық сурет; кез келгенін осы қолданбаға беруге болады. Олар онлайн кітапханадан жүктеледі, телефонға интернет керек.",
   "Қолданбадан",
   "Менің суретім",
   "Сурет өзгертілді",
@@ -1472,15 +1435,9 @@ const TEXTS = {
   "Сақталмады: соңы басынан кеш болуы керек, минуттар 0–1440 аралығында, ал қосу үшін кемінде бір қолданба керек.",
   "Кімге",
   "{n}°",
-  "Ұйқы",
-  "Экран сақтағышсыз: уақыт келгенде теледидар қуат түймесін басқандай күту режиміне өтеді. Көп теледидар кейін тек қуат түймесімен қосылады.",
-  "Теледидарды өшіру",
-  "Теледидарды өшіру керек пе? Ол қуат түймесін басқандай күту режиміне өтеді. Қайта қосу үшін пульттің қуат түймесін басыңыз: бұл бет қоса алмайды.",
-  "Теледидар күту режиміне өтуде",
-  "Болмады: Home Guard іске қосылмаған",
   "Белгішелер кітапханасынан таңдау…",
-  "Белгішелер кітапханасындағы барлық сурет; кез келгенін осы қолданбаға беруге болады. Олар Aerial сайтынан жүктеледі, телефонға интернет керек.",
-  "Белгішелер кітапханасы жүктелмеді: теледидар не телефон Aerial сайтына қосыла алмайды.",
+  "Белгішелер кітапханасындағы барлық сурет; кез келгенін осы қолданбаға беруге болады. Олар онлайн кітапханадан жүктеледі, телефонға интернет керек.",
+  "Белгішелер кітапханасы жүктелмеді: теледидар не телефон оған қосыла алмайды.",
   "Қолданба атауын не бумасын іздеу",
   "Ештеңе табылмады. Басқа атауын не бума атауын жазып көріңіз.",
   "Басты экранда көрсетілді",
@@ -1491,7 +1448,7 @@ const LANGS = Object.keys(TEXTS);
 const LANG = (() => {
   const asked = new URLSearchParams(location.search).get('lang');
   let saved = null;
-  try { saved = localStorage.getItem('aerial-lang'); } catch (e) {}
+  try { saved = localStorage.getItem('mitv-lang'); } catch (e) {}
   const prefs = [asked, saved, ...(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''])];
   for (const l of prefs) { if (!l) continue; const c = String(l).toLowerCase().split('-')[0]; if (LANGS.includes(c)) return c; }
   return 'en';
@@ -1510,7 +1467,7 @@ function initLangSwitch() {
   s.value = LANG;
   $('#langName').textContent = NAMES[LANG] || LANG;
   s.onchange = () => {
-    try { localStorage.setItem('aerial-lang', s.value); } catch (e) {}
+    try { localStorage.setItem('mitv-lang', s.value); } catch (e) {}
     const u = new URL(location.href); u.searchParams.set('lang', s.value); location.replace(u.toString());
   };
 }
@@ -1522,7 +1479,7 @@ function applyI18n() {
 }
 
 
-const hints = { aerial: t('hint_aerial'), photos: t('hint_photos'), clock: t('hint_clock'), videos: t('hint_videos'), system: t('hint_system'), sleep: t('hint_sleep') };
+const hints = { photos: t('hint_photos'), clock: t('hint_clock'), videos: t('hint_videos'), system: t('hint_system') };
 const groups = [
   ['live', t('g_live'), t('g_live_sub')],
   ['daily', t('g_daily'), t('g_daily_sub')],
@@ -1549,7 +1506,7 @@ function toast(msg, first) {
 /* Kids and Elders mode: the TV takes no change without the parental PIN, sent with each once entered. */
 let kidsPin = '';
 let kidsNoticeUntil = 0;
-function pinHeaders(more) { return Object.assign({}, more || {}, kidsPin ? { 'X-Aerial-Pin': kidsPin } : {}); }
+function pinHeaders(more) { return Object.assign({}, more || {}, kidsPin ? { 'X-MiTV-Pin': kidsPin } : {}); }
 async function api(path, body) {
   const opts = body ? { method: 'POST', body: new URLSearchParams(body), headers: pinHeaders() } : {};
   const r = await fetch(base + path, opts);
@@ -1594,7 +1551,7 @@ function show(next, keepScroll) {
   setTitle();
   if (tab === 'home') placeShelves();   // measured while the tab shows
   window.scrollTo(0, scrolls[tab] || 0);
-  try { localStorage.setItem('aerial-tab', tab); } catch (e) {}
+  try { localStorage.setItem('mitv-tab', tab); } catch (e) {}
   history.replaceState(null, '', '#' + tab);
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.go));
@@ -1754,13 +1711,10 @@ async function sendPhotos(files) {
 let sendingVideo = '';
 function renderScreensaver() {
   document.querySelectorAll('#ss [data-mode]').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === state.screensaver ? 'true' : 'false'));
-  // Standby only where the TV's guard can put it to sleep (Android 9+), or while still chosen.
-  $('#ss [data-mode="sleep"]').hidden = !state.canSleep && state.screensaver !== 'sleep';
-  $('#powerBox').hidden = !state.canSleep;
   $('#ssFoot').textContent = state.screensaverFollows ? t('hint_follows') : state.screensaver === 'system' ? hints.system : '';
   $('#ssFoot').hidden = !$('#ssFoot').textContent;
-  // The time only over the aerial and photo screensavers; the clock one is its clock.
-  $('#ssTimeBox').hidden = state.screensaver !== 'aerial' && state.screensaver !== 'photos';
+  // The time only over the photo screensaver; the clock one is its clock.
+  $('#ssTimeBox').hidden = state.screensaver !== 'photos';
   $('#swSaverTime').checked = !!state.screensaverClock;
   $('#swSaverPlace').checked = state.screensaverCaption !== false;
   const list = $('#videoList'); list.replaceChildren();
@@ -1784,10 +1738,6 @@ document.querySelectorAll('#ss [data-mode]').forEach(b => b.onclick = async () =
   if (b.dataset.mode === state.screensaver && !state.screensaverFollows) return;
   try { take(await api('api/screensaver', { mode: b.dataset.mode })); toast(t('toast_tv_updated')); } catch (e) { toast(t('toast_set_fail')); }
 });
-$('#powerOff').onclick = async () => {
-  if (!confirm(t('power_off_confirm'))) return;
-  try { const next = await api('api/power/off', {}); toast(t(next.saved ? 'power_off_done' : 'power_off_fail')); } catch (e) { toast(t('power_off_fail')); }
-};
 $('#videoFile').onchange = e => sendVideos([...e.target.files]);
 async function sendVideos(files) {
   const input = $('#videoFile'); if (!files.length || input.disabled) return;
@@ -1932,10 +1882,10 @@ $('#diagCopy').onclick = () => toast(t(copyDiag() ? 'toast_copied' : 'toast_copy
 $('#diagGithub').onclick = (e) => {
   const text = $('#diag').textContent, q = new URLSearchParams({ template: 'device.yml' });
   const model = (text.match(/^Device +(.+?) \(device /m) || [])[1]?.split(' / ').pop();
-  const version = (text.match(/^Aerial +(\S+) \(/m) || [])[1];
+  const version = (text.match(/^\S+ +(\S+) +\(/m) || [])[1];
   const profile = (text.match(/\*\*Device profile\*\* \(ThisTv\)\n```json\n(.+)\n```/) || [])[1];
   if (model) { q.set('title', '[机型] ' + model); q.set('model', model); }
-  if (version) q.set('version', 'Aerial ' + version);
+  if (version) q.set('version', version);
   if (profile) q.set('profile', profile);
   e.currentTarget.href = 'https://github.com/pengchujin/aerial-tv/issues/new?' + q;
   toast(t(copyDiag() ? 'toast_diag_paste' : 'toast_copy_manual'));
@@ -2413,7 +2363,7 @@ function minClock(m) { return Math.floor(m / 60) + ':' + String(m % 60).padStart
 function renderKids() {
   const k = state.kids || {};
   const box = $('#kidsBox');
-  // A TV without the mode (older Aerial) says nothing of it. Turned off, it waits under More,
+  // A TV without the mode (older build) says nothing of it. Turned off, it waits under More,
   // out of the way of everyone who does not use it; on, it is the first thing on Home.
   box.hidden = !k.candidates;
   if (box.hidden) return;
@@ -2584,7 +2534,7 @@ function render() {
 
 initLangSwitch();
 applyI18n();
-show((location.hash || '').slice(1) || (() => { try { return localStorage.getItem('aerial-tab'); } catch (e) { return null; } })(), true);
+show((location.hash || '').slice(1) || (() => { try { return localStorage.getItem('mitv-tab'); } catch (e) { return null; } })(), true);
 async function refresh() { try { state = await api('api/state'); render(); } catch (e) {} }
 refresh();
 setInterval(() => { if (!document.hidden && sheet.hidden && !arrDragging) refresh(); }, 6000);

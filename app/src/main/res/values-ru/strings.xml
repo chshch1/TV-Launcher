@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="guard_name">Aerial Home Guard</string>
-    <string name="guard_description">Оставляет Aerial главным экраном на телевизорах, где его нельзя сменить. Не читает содержимое экрана.</string>
     <string name="greeting_morning">Доброе утро</string>
     <string name="greeting_afternoon">Добрый день</string>
     <string name="greeting_evening">Добрый вечер</string>
@@ -13,15 +11,10 @@
     <string name="cc_muted">Звук выключен</string>
     <string name="cc_volume_external">На аудиосистеме</string>
     <string name="cc_home_default">Aerial — ваш главный экран</string>
-    <string name="cc_home_guarded">Home Guard включён</string>
     <string name="cc_home_not_default">Не главный экран по умолчанию</string>
     <string name="cc_setup_title">Сделайте Aerial главным экраном</string>
     <string name="cc_setup_body">Если Aerial установлен только из APK, он открывается, но кнопка «Домой», включение и выход из ожидания по-прежнему ведут в прежний лаунчер.</string>
-    <string name="cc_setup_guard">Включить Home Guard</string>
-    <string name="cc_setup_guard_where">Специальные возможности</string>
     <string name="cc_setup_home">Выбрать приложение главного экрана по умолчанию</string>
-    <string name="cc_setup_revival">Возврат после ожидания</string>
-    <string name="cc_setup_revival_where">Доступ к уведомлениям</string>
     <string name="cc_setup_scan">Или настройте всё с компьютера (рекомендуется)</string>
     <string name="cc_setup_scan_hint">Отсканируйте телефоном, чтобы получить команду для этого телевизора и подсказку для ИИ-агента.</string>
     <string name="cc_back">Назад</string>
@@ -80,7 +73,6 @@
     <string name="wx_snow">Снег</string>
     <string name="wx_thunder">Гроза</string>
     <string name="wp_daily_latest">Всегда сегодняшнее</string>
-    <string name="wp_live">Аэросъёмка · играет на верхнем ряду главного экрана (в двухрядном виде — на обоих рядах)</string>
     <string name="wp_photos_rotate">По очереди</string>
     <string name="wp_daily_note">Фото дня от Bing, каждый день новое.</string>
     <string name="wp_photos_rotate_note">Ваши фото по очереди: следующее каждый день или так часто, как выберете ниже.</string>
@@ -91,7 +83,6 @@
     <string name="wp_auto_note">Свет берётся из обложки выбранного приложения.</string>
     <string name="wp_screensaver">Заставка</string>
     <string name="ss_follow_hint">Пока не выбрано, поэтому следует за обоями: аэросъёмка с обоями аэросъёмки, фото с картинкой, начиная с неё. Выберите, чтобы закрепить.</string>
-    <string name="ss_aerial">Аэросъёмка</string>
     <string name="ss_photos">Фото</string>
     <string name="ss_clock">Часы</string>
     <string name="wp_phone_title">Настройка с телефона или компьютера</string>
@@ -109,13 +100,6 @@
     <string name="ss_back_on">Запускает её</string>
     <string name="ss_back_off">Ничего не делает</string>
     <string name="ss_back_choice_hint">Что делает «Назад» в верхнем ряду главного экрана. Отключите, если её нажимают случайно; заставка всё равно запустится сама.</string>
-    <string name="ss_quality">Качество аэросъёмки</string>
-    <string name="ss_quality_hint">«Авто» воспроизводит лучшее, что может показать этот телевизор: 4K Dolby Vision, 4K или 1080p. С обоями аэросъёмки заставка продолжает ролик в формате обоев, без мигания; если выбрано 4K Dolby Vision, она переключается на Dolby Vision, и экран может на мгновение погаснуть. Для 4K Dolby Vision нужно около 25 Мбит/с; выберите 1080p, если ролики часто подвисают.</string>
-    <string name="ss_quality_auto">Авто</string>
-    <string name="ss_quality_hd">1080p</string>
-    <string name="ss_quality_uhd">4K</string>
-    <string name="ss_quality_dv">4K Dolby Vision</string>
-    <string name="ss_aerial_keeps">Aerial хранит на телевизоре %2$d последних фильма (до %1$s); обои и заставка показывают их по очереди, каждый день добавляется новый. В заставке вправо — новый фильм, влево — предыдущий.</string>
     <string name="st_focus_style">Стиль фокуса</string>
     <string name="st_home_layout">Главный экран</string>
     <string name="st_layout">Раскладка</string>
@@ -149,7 +133,6 @@
     <string name="st_sounds_hint">Звук при перемещении фокуса, выборе и нажатии «Назад», как на Apple TV.</string>
     <string name="st_sounds_tv_hint">Собственные звуки клавиш телевизора, как в его меню. Если они выключены в настройках телевизора, звука не будет: тогда выберите Aerial.</string>
     <string name="st_sounds_tv">ТВ</string>
-    <string name="st_sounds_aerial">Aerial</string>
     <string name="st_on">Вкл.</string>
     <string name="st_off">Выкл.</string>
     <string name="st_hidden_apps">Скрытые приложения</string>
@@ -263,7 +246,6 @@
     <string name="st_play_hint">В покое: через 10 секунд на верхнем ряду (в двухрядном виде — на любом из двух); любая кнопка останавливает. Всегда: кнопки не останавливают, фон чуть затемнён; останавливается, когда вы переходите к приложениям ниже.</string>
     <string name="ss_show_time">Время</string>
     <string name="ss_show_time_hint">Время на заставках с аэросъёмкой и фото. Время и название места время от времени слегка сдвигаются, чтобы не выгорал экран.</string>
-    <string name="ss_show_caption">Место</string>
     <string name="ss_show_caption_hint">Название места слева внизу на заставке с аэросъёмкой и название снимка на заставке с фото.</string>
 
     <!-- Kids and Elders mode (settings/Restricted) -->
@@ -278,7 +260,6 @@
     <string name="kids_block_on">Не пускать</string>
     <string name="kids_block_off">Пускать</string>
     <string name="kids_block_hint">Невыбранное приложение, открытое кнопкой пульта, голосовым помощником или из другого приложения, сразу возвращает на главный экран.</string>
-    <string name="kids_block_no_guard">На этом телевизоре не включена защита главного экрана: на нём только выбранные приложения, но открытые иначе остановить нельзя.</string>
     <string name="kids_weekday">Будни</string>
     <string name="kids_weekend">Выходные</string>
     <string name="kids_minutes_hint">Минут в день в приложениях и на входах; время на главном экране не считается. На странице для телефона можно задать любое число.</string>
@@ -325,7 +306,5 @@
     <string name="cc_about_update">Обновление</string>
     <string name="cc_about_latest">Последняя версия</string>
     <string name="cc_about_version">Версия %1$s</string>
-    <string name="ss_sleep">Сон</string>
-    <string name="ss_sleep_hint">Без заставки: по истечении времени телевизор уходит в режим ожидания, как от кнопки питания. Многие телевизоры потом включаются только кнопкой питания.</string>
     <string name="cc_update_to">Обновить до %1$s</string>
 </resources>

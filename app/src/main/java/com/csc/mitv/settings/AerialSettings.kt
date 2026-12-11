@@ -9,9 +9,7 @@ import androidx.core.content.edit
 import android.os.SystemClock
 import android.provider.Settings
 import com.csc.mitv.apps.IconLibrary
-import com.csc.mitv.guard.GuardSetup
 import com.csc.mitv.system.DeviceClass
-import com.csc.mitv.wallpaper.AerialQuality
 import java.security.MessageDigest
 
 /**
@@ -220,9 +218,6 @@ object AerialSettings {
 
     val screensaverChoices = listOf(2, 5, 10, 20, NEVER)
 
-    /** Which of Apple's files the aerial screensaver plays; Auto is the best this TV decodes (issues #198, #217). */
-    var aerialQuality by mutableStateOf(AerialQuality.Auto); private set
-
     var effects by mutableStateOf(Effects.Auto); private set
 
     /** This TV counts as low-end for [Effects.Auto]; see DeviceClass. */
@@ -271,7 +266,6 @@ object AerialSettings {
         }
         backStartsScreensaver = prefs.getBoolean("back_starts_screensaver", true)
         screensaverMinutes = prefs.getInt("screensaver_minutes", DEFAULT_SCREENSAVER_MINUTES)
-        aerialQuality = AerialQuality.of(prefs.getString("aerial_quality", null))
         effects = Effects.of(prefs.getString("effects", null))
         lowEnd = DeviceClass.lowEnd(app)
     }
@@ -400,15 +394,9 @@ object AerialSettings {
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean("back_starts_screensaver", on) }
     }
 
-    fun chooseAerialQuality(quality: AerialQuality) {
-        aerialQuality = quality
-        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString("aerial_quality", quality.key) }
-    }
-
     fun chooseScreensaverMinutes(minutes: Int) {
         screensaverMinutes = minutes
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putInt("screensaver_minutes", minutes) }
-        GuardSetup.setSystemScreensaverOff(app, minutes == NEVER)
     }
 
     fun chooseCecSwitch(on: Boolean) {

@@ -22,8 +22,7 @@ import com.csc.mitv.settings.KidsLock
 import com.csc.mitv.settings.Restricted
 import com.csc.mitv.settings.RestrictedKind
 import com.csc.mitv.settings.RestrictedRules
-import com.csc.mitv.guard.HomeGuardService
-import com.csc.mitv.guard.KidsWatch
+import com.csc.mitv.settings.KidsWatch
 import android.os.SystemClock
 import com.csc.mitv.system.Diagnostics
 import com.csc.mitv.system.currentNetwork
@@ -69,7 +68,7 @@ class PhoneServer private constructor(private val context: Context, private val 
             // the network with the address (a child with a phone) could otherwise undo the mode.
             // The page sends it with each change once it is entered (header X-Aerial-Pin).
             // Turning the TV off undoes nothing, and is what a parent away from it may want most.
-            if (session.method == Method.POST && path != "/api/kids/unlock" && path != "/api/power/off" && (Restricted.active || path.startsWith("/api/kids/")) &&
+            if (session.method == Method.POST && path != "/api/kids/unlock" && (Restricted.active || path.startsWith("/api/kids/")) &&
                 path != "/api/kids/start" && !pinOk(session.headers["x-aerial-pin"])
             ) return json(state().put("saved", false).put("kidsLocked", true))
             when {
@@ -100,11 +99,6 @@ class PhoneServer private constructor(private val context: Context, private val 
                     val id = form(session)["id"].orEmpty()
                     onMain { Wallpapers.select(id) }
                     json(state())
-                }
-                // Turn the TV off from the phone (issue #1615): standby through the guard, as the
-                // power key; where the guard cannot, the page does not offer it ("canSleep").
-                session.method == Method.POST && path == "/api/power/off" -> {
-                    json(state().put("saved", HomeGuardService.sleep("phone page")))
                 }
                 session.method == Method.POST && path == "/api/screensaver" -> {
                     val mode = ScreensaverMode.of(form(session)["mode"])
@@ -259,7 +253,6 @@ class PhoneServer private constructor(private val context: Context, private val 
             .put("latestDaily", Wallpapers.LATEST_DAILY)
             .put("rotatePhotos", Wallpapers.ROTATE_PHOTOS)
             .put("screensaver", Wallpapers.screensaver.key)
-            .put("canSleep", HomeGuardService.canSleep)
             .put("screensaverFollows", Wallpapers.screensaverFollows)
             .put("videos", JSONArray().apply {
                 ScreensaverVideos.all(context).forEach { put(JSONObject().put("id", it.id).put("name", it.name)) }
@@ -555,7 +548,6 @@ class PhoneServer private constructor(private val context: Context, private val 
             .put("endMinute", r.rules.endMinute)
             // The whole setup, for the page's editor; changing it takes the PIN.
             .put("blockOthers", r.blockOthers)
-            .put("guard", HomeGuardService.isRunning)
             .put("weekdayMinutes", r.rules.weekdayMinutes)
             .put("weekendMinutes", r.rules.weekendMinutes)
             .put("breakEvery", r.rules.breakEvery)

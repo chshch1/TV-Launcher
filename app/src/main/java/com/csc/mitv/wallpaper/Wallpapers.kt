@@ -17,7 +17,6 @@ import com.csc.mitv.ui.components.UhdCanvas
 import com.csc.mitv.ui.components.allowHardwareBitmaps
 import com.csc.mitv.ui.components.frozenDisplay
 import com.csc.mitv.BuildConfig
-import com.csc.mitv.guard.GuardSetup
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.system.DiagLog
 import com.csc.mitv.ui.home.fileFramesJam
@@ -39,7 +38,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-enum class WallpaperKind { Daily, Builtin, Photo, Auto, Live, Video, Source }
+enum class WallpaperKind { Daily, Builtin, Photo, Auto, Video, Source }
 
 data class Wallpaper(
     val id: String,
@@ -51,17 +50,10 @@ data class Wallpaper(
 
 /** System: none of Aerial's; the TV's own screensaver starts as the firmware has it (SystemScreensaver). */
 enum class ScreensaverMode(val key: String) {
-    Aerial("aerial"), Photos("photos"), Clock("clock"), Videos("videos"), System("system"),
-
-    /**
-     * No screensaver: when the time comes the TV goes to sleep, through the guard
-     * (HomeGuardService.sleep, issue #1436). Offered only where the guard can; where it cannot
-     * when the time comes, the clock shows instead.
-     */
-    Sleep("sleep");
+    Photos("photos"), Clock("clock"), Videos("videos"), System("system");
 
     companion object {
-        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: Aerial
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: Photos
     }
 }
 
@@ -75,8 +67,6 @@ enum class ScreensaverMode(val key: String) {
  * - Photos: pictures uploaded from a phone through the setup page ([PhoneServer]). "photos:rotate"
  *   shows a different one of them each day (issue #27).
  * - Auto: the previous behaviour, light taken from the focused app's artwork.
- * - Live: Apple's aerial films, moving once Home has sat still a while (ui/home/LiveWallpaper.kt).
- *   Its picture is the frame the film last stopped on, so the glass and the grid match it.
  * - Video: the owner's own films, sent from the phone (ScreensaverVideos), moving the same way
  *   (ui/home/VideoWallpaper.kt), with the frame they stopped on as the picture (issues #410, #583).
  *   "videos:mine" plays all of them in turn; "video:<id>" just that one, on a loop (issue #762).
@@ -94,7 +84,6 @@ object Wallpapers {
     private const val POSTER_H = 540
     const val AUTO = "auto"
     const val ROTATE_PHOTOS = "photos:rotate"
-    const val LIVE = "aerial:live"
     const val VIDEOS = "videos:mine"
     const val VIDEO_PREFIX = "video:"
     const val SOURCE_PREFIX = "source:"
@@ -115,7 +104,6 @@ object Wallpapers {
     private val prefs by lazy { app.getSharedPreferences("wallpaper", Context.MODE_PRIVATE) }
     private val dailyDir by lazy { File(app.filesDir, "daily").apply { mkdirs() } }
     private val photoDir by lazy { File(app.filesDir, "photos").apply { mkdirs() } }
-    private val liveFrame by lazy { File(app.filesDir, "live-frame.jpg") }
     private val videoFrame by lazy { File(app.filesDir, "video-frame.jpg") }
 
     /** TV inputs that can play behind Home, by TvInputInfo id and name; set as Home lists inputs. */
@@ -126,22 +114,20 @@ object Wallpapers {
     var items by mutableStateOf<List<Wallpaper>>(emptyList()); private set
     var selectedId by mutableStateOf(LATEST_DAILY); private set
     /** The screensaver the owner chose; null while it follows the wallpaper ([screensaver]). */
-    private var chosenScreensaver by mutableStateOf<ScreensaverMode?>(ScreensaverMode.Aerial)
+    private var chosenScreensaver by mutableStateOf<ScreensaverMode?>(null)
 
     /**
-     * The screensaver in effect. Until one is chosen it follows the wallpaper: aerial films with the
-     * aerial wallpaper (and in "Follow App", which has no picture), photos with a picture, starting
-     * from that picture.
+     * The screensaver in effect. Until one is chosen it follows the wallpaper: the owner's videos
+     * with their video wallpaper, photos with a picture, starting from that picture.
      */
     val screensaver: ScreensaverMode
         get() = chosenScreensaver ?: when {
             isVideo(selectedId) -> ScreensaverMode.Videos
-            selectedId == LIVE || selectedId == AUTO || isSource(selectedId) -> ScreensaverMode.Aerial
             else -> ScreensaverMode.Photos
         }
 
-    /** A wallpaper that moves behind Home (aerial films, the owner's videos), with a frame as its picture. */
-    fun moves(id: String = selectedId) = id == LIVE || isVideo(id)
+    /** A wallpaper that moves behind Home (the owner's videos), with a frame as its picture. */
+    fun moves(id: String = selectedId) = isVideo(id)
 
     /** The owner's videos, all in turn or one of them. */
     fun isVideo(id: String = selectedId) = id == VIDEOS || id.startsWith(VIDEO_PREFIX)
@@ -160,10 +146,10 @@ object Wallpapers {
     }
 
     /**
-     * Plays as soon as Home shows it and keys do not stop it: the aerial wallpaper always; the
-     * owner's videos when set to (issue #360).
+     * Plays as soon as Home shows it and keys do not stop it: the owner's videos when set to
+     * (issue #360).
      */
-    val keepsMoving: Boolean get() = selectedId == LIVE || AerialSettings.wallpaperAlwaysMoves
+    val keepsMoving: Boolean get() = AerialSettings.wallpaperAlwaysMoves
 
     fun isSource(id: String = selectedId) = id.startsWith(SOURCE_PREFIX)
 
@@ -280,8 +266,8 @@ object Wallpapers {
         val fresh = runCatching {
             app.packageManager.getPackageInfo(app.packageName, 0).let { it.firstInstallTime == it.lastUpdateTime }
         }.getOrDefault(false)
-        prefs.edit { putString("screensaver", if (fresh) FOLLOW else ScreensaverMode.Aerial.key) }
-        return if (fresh) null else ScreensaverMode.Aerial
+        prefs.edit { putString("screensaver", if (fresh) FOLLOW else ScreensaverMode.Photos.key) }
+        return if (fresh) null else ScreensaverMode.Photos
     }
 
     /** The wallpaper's picture, when the photo screensaver starts from it: a picture wallpaper, not the aerial one. */
@@ -291,7 +277,6 @@ object Wallpapers {
     fun chooseScreensaver(mode: ScreensaverMode) {
         chosenScreensaver = mode
         prefs.edit { putString("screensaver", mode.key) }
-        GuardSetup.screensaverModeChanged(app)
     }
 
     /** The concrete wallpaper the selection points at today. */
@@ -349,9 +334,6 @@ object Wallpapers {
         WallpaperKind.Builtin -> Gradients.byKey(wp.id.removePrefix("grad:"))?.let { Gradients.render(it, w, h) }
         WallpaperKind.Daily, WallpaperKind.Photo -> fileFor(wp)?.takeIf { it.exists() }?.let { Images.decodeCover(it, w, h) }
         WallpaperKind.Auto -> null
-        // Until a film has stopped on a frame, the first built-in stands in.
-        WallpaperKind.Live -> liveFrame.takeIf { it.exists() }?.let { Images.decodeCover(it, w, h) }
-            ?: Gradients.render(Gradients.presets.first(), w, h)
         WallpaperKind.Video -> videoPicture(wp.id, w, h) ?: Gradients.render(Gradients.presets.first(), w, h)
         WallpaperKind.Source -> Gradients.byKey(SOURCE_PICTURE)?.let { Gradients.render(it, w, h) }
     }
@@ -418,7 +400,7 @@ object Wallpapers {
         if (film.id in keyFrameFailed) return null
         return runCatching {
             val frame = kotlinx.coroutines.runBlocking {
-                AerialStream.keyFrameOfFile(film.file, "poster:${film.id}", 0, maxOf(w, POSTER_W), maxOf(h, POSTER_H))
+                VideoFrames.keyFrameOfFile(film.file, "poster:${film.id}", 0, maxOf(w, POSTER_W), maxOf(h, POSTER_H))
             }
             DiagLog.i("video poster: ${film.id} read in the app (${frame.codec}, ${frame.readMs + frame.decodeMs + frame.convertMs} ms)")
             keepPoster(film, frame.bitmap)
@@ -467,7 +449,7 @@ object Wallpapers {
                 // screen, where the shading is darkest, and would read as a grey slab.
                 val frost = picture?.let(Images::frost)
                 // A film's picture is its frame as it was, as the film is not shaded (HomeBackground).
-                if (wp?.kind == WallpaperKind.Live || wp?.kind == WallpaperKind.Video) picture to frost
+                if (wp?.kind == WallpaperKind.Video) picture to frost
                 else picture?.let(Images::shadeForHome) to frost
             }
             backdrop = bmp?.asImageBitmap()
@@ -500,12 +482,11 @@ object Wallpapers {
     private fun bakedKey(wp: Wallpaper): String {
         val stamp = when (wp.kind) {
             WallpaperKind.Daily, WallpaperKind.Photo -> fileFor(wp)?.lastModified() ?: 0L
-            WallpaperKind.Live -> liveFrame.lastModified()
             WallpaperKind.Video -> if (videoFrameIsOf(wp.id)) videoFrame.lastModified() else 0L
             else -> 0L
         }
         // "clear": a film's picture baked unshaded, not one kept from when it was shaded.
-        val film = if (wp.kind == WallpaperKind.Live || wp.kind == WallpaperKind.Video) "|clear" else ""
+        val film = if (wp.kind == WallpaperKind.Video) "|clear" else ""
         return "${wp.id}|$stamp|${screenW}x$screenH|${BuildConfig.VERSION_CODE}$film"
     }
 
@@ -568,7 +549,7 @@ object Wallpapers {
     /**
      * The frame a moving wallpaper film stopped on becomes the wallpaper's picture: frosted
      * and kept for the next start. Returns once Home has it. [frame] is screen-sized and is used up.
-     * It was [atMs] into [film], where the film picks up when it next moves ([liveSpot]).
+     * It was [atMs] into [film], where the film picks up when it next moves.
      */
     /**
      * [frame] shows as the picture at once, before [useLiveFrame] has kept and frosted it: the
@@ -596,24 +577,22 @@ object Wallpapers {
     fun applyLiveFrame(prepared: PreparedFrame, film: String, atMs: Long): Boolean {
         val id = selectedId
         if (!moves()) return false
-        val video = isVideo(id)
         if (id.startsWith(VIDEO_PREFIX) && film != id.removePrefix(VIDEO_PREFIX)) return false
         backdropJob?.cancel()
-        if (video) videoLeftHere = null else leftHere = null
-        val key = if (video) "video" else "live"
-        prefs.edit { putString("${key}_film", film).putLong("${key}_at", atMs).remove("${key}_left_film").remove("${key}_left_at") }
+        videoLeftHere = null
+        prefs.edit { putString("video_film", film).putLong("video_at", atMs) }
         // The frame is both the film's own card and the card that plays them all in turn (useLiveFrame).
-        synchronized(thumbs) { thumbs.remove(id); if (video) { thumbs.remove(VIDEOS); thumbs.remove(VIDEO_PREFIX + film) } }
+        synchronized(thumbs) { thumbs.remove(id); thumbs.remove(VIDEOS); thumbs.remove(VIDEO_PREFIX + film) }
         backdrop = prepared.frame.asImageBitmap()
         frosted = prepared.frost.asImageBitmap()
         pictureVersion++
-        val target = if (video) videoFrame else liveFrame
+        val target = videoFrame
         scope.launch(Dispatchers.IO) {
             val part = File(target.path + ".part")
             runCatching { part.outputStream().use { prepared.frame.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
                 .onFailure { Log.w(TAG, "could not keep the film's frame", it) }
             if (part.exists() && !part.renameTo(target)) part.delete()
-            if (video) videoFilms(VIDEOS).firstOrNull { it.id == film }?.let { keepPoster(it, prepared.frame) }
+            videoFilms(VIDEOS).firstOrNull { it.id == film }?.let { keepPoster(it, prepared.frame) }
             if (selectedId == id) resolve(id)?.let { saveBaked(bakedKey(it), prepared.frame, prepared.frost) }
         }
         return true
@@ -622,8 +601,7 @@ object Wallpapers {
     suspend fun useLiveFrame(frame: Bitmap, film: String, atMs: Long, wanted: () -> Boolean = { true }): Boolean {
         if (!moves()) return false
         val id = selectedId
-        val key = if (isVideo(id)) "video" else "live"
-        val target = if (isVideo(id)) videoFrame else liveFrame
+        val target = videoFrame
         val part = File(target.path + ".part")
         // The slow part first, the spot, the file and the picture after, all at once: written
         // first, the spot had caught up while Home, back in between, still showed the old
@@ -640,8 +618,8 @@ object Wallpapers {
         }
         backdropJob?.cancel()
         if (part.exists() && !part.renameTo(target)) part.delete()
-        if (isVideo(id)) videoLeftHere = null else leftHere = null
-        prefs.edit { putString("${key}_film", film).putLong("${key}_at", atMs).remove("${key}_left_film").remove("${key}_left_at") }
+        videoLeftHere = null
+        prefs.edit { putString("video_film", film).putLong("video_at", atMs) }
         // The film's own card keeps a picture when another film is chosen.
         if (isVideo(id)) withContext(Dispatchers.IO) { videoFilms(VIDEOS).firstOrNull { it.id == film }?.let { keepPoster(it, frame) } }
         // The frame is both the film's own card and the card that plays them all in turn.
@@ -651,63 +629,6 @@ object Wallpapers {
         pictureVersion++
         resolve(id)?.let { saveBaked(bakedKey(it), bmp, frost) }
         return true
-    }
-
-    /**
-     * Where the aerial film goes on from: where it was let go without a frame taken ([leftLiveSpot]),
-     * else the moment the wallpaper's picture was taken from, so the film starts again on the
-     * picture on screen rather than cutting to another place. Null until one has stopped on a frame.
-     */
-    fun liveSpot(): Pair<String, Long>? = leftLiveSpot() ?: livePictureSpot()
-
-    /** The film and moment the wallpaper's picture was taken from. */
-    fun livePictureSpot(): Pair<String, Long>? {
-        val film = prefs.getString("live_film", null)?.takeIf { it.isNotEmpty() } ?: return null
-        return film to prefs.getLong("live_at", 0L)
-    }
-
-    /**
-     * Where the aerial film was let go with no frame taken, past the picture: Home went behind an
-     * app, or a screensaver of aerials played on from the wallpaper's film. Without it the film
-     * started again from the same picture every time, and the wallpaper never changed (Weibo
-     * report, 2026-10-28). Null once the picture has caught up ([useLiveFrame]).
-     */
-    fun leftLiveSpot(): Pair<String, Long>? {
-        leftHere?.let { return it }
-        val film = prefs.getString("live_left_film", null)?.takeIf { it.isNotEmpty() } ?: return null
-        return film to prefs.getLong("live_left_at", 0L)
-    }
-
-    /**
-     * The newest left spot, ahead of prefs: the screensaver moves it on every second, so Home comes
-     * back on its film and moment, and writes it to prefs only now and then ([leaveLiveFilm]).
-     */
-    @Volatile
-    private var leftHere: Pair<String, Long>? = null
-
-    /**
-     * The aerial film was let go at [atMs] into [film] with no frame taken: it goes on from there.
-     * Not [persist]ed: kept in memory only, for a screensaver that reports where it is every second.
-     */
-    /** Forgets where the film was let go: it goes on from the picture's own moment ([liveSpot]). */
-    fun dropLeftLiveSpot() {
-        leftHere = null
-        prefs.edit { remove("live_left_film").remove("live_left_at") }
-    }
-
-    fun leaveLiveFilm(film: String, atMs: Long, persist: Boolean = true) {
-        // Kept whatever the wallpaper: a screensaver of aerials over another one leaves its film
-        // here too, so the aerial wallpaper chosen later begins on it (AerialSet).
-        if (!persist) { leftHere = film to atMs; return }
-        val picture = livePictureSpot()
-        // Let go where the picture is (stopped there, or never moved): nothing to catch up.
-        if (picture != null && picture.first == film && abs(picture.second - atMs) < SAME_SPOT_MS) {
-            leftHere = null
-            prefs.edit { remove("live_left_film").remove("live_left_at") }
-        } else {
-            leftHere = film to atMs
-            prefs.edit { putString("live_left_film", film).putLong("live_left_at", atMs) }
-        }
     }
 
     /**
@@ -748,19 +669,6 @@ object Wallpapers {
         if (list == sources) return
         sources = list
         rebuildList()
-    }
-
-    /**
-     * The glass for a moving wallpaper film that has just stopped, from a small frame near it: the
-     * plate can stand over the paused film at once, before the exact frame is decoded for
-     * [useLiveFrame]. [frame] is used up.
-     */
-    suspend fun useLiveFrost(frame: Bitmap) {
-        if (selectedId != LIVE) return
-        backdropJob?.cancel()
-        // The frame the plate's glass was made from while the film moved: that glass, at once.
-        frosted = filmFrost?.takeIf { frame === filmFrostOf }
-            ?: withContext(Dispatchers.Default) { Images.frost(frame) }.asImageBitmap()
     }
 
     /**
@@ -840,9 +748,9 @@ object Wallpapers {
         if (showing() == clip) clipGlass = clip to bmp.asImageBitmap()
     }
 
-    /** Puts back the glass from before [useLiveFrost] when the exact frame could not be had. */
+    /** Puts back the glass from before the film stopped when the exact frame could not be had. */
     fun restoreFrost(before: ImageBitmap?) {
-        if (selectedId == LIVE && before != null) frosted = before
+        if (moves() && before != null) frosted = before
     }
 
     private fun rebuildList() {
@@ -853,14 +761,13 @@ object Wallpapers {
             .sortedByDescending { it.lastModified() }
             .map { Wallpaper("photo:${it.nameWithoutExtension}", WallpaperKind.Photo, if (zh) "我的照片" else "My Photo") }
         val auto = Wallpaper(AUTO, WallpaperKind.Auto, if (zh) "跟随 App" else "Follow App")
-        val live = Wallpaper(LIVE, WallpaperKind.Live, if (zh) "航拍" else "Aerial")
         // All of them in turn, then each on its own (#762); the pickers show the first only for two or more.
         val films = ScreensaverVideos.all(app)
         val videos = if (films.isEmpty()) emptyList() else
             listOf(Wallpaper(VIDEOS, WallpaperKind.Video, if (zh) "我的视频 · 轮播" else "My Videos, In Turn")) +
                 films.map { Wallpaper(VIDEO_PREFIX + it.id, WallpaperKind.Video, it.name.substringBeforeLast('.').ifBlank { it.name }) }
         val inputs = sources.map { (id, name) -> Wallpaper(SOURCE_PREFIX + id, WallpaperKind.Source, name) }
-        items = listOf(live) + videos + daily + builtins + photos + auto + inputs
+        items = videos + daily + builtins + photos + auto + inputs
     }
 
     // ---- daily photos ----
