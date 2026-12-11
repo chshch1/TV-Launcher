@@ -69,9 +69,6 @@ import com.csc.mitv.ui.theme.FontWarmup
 import com.csc.mitv.ui.theme.canvasDensity
 import com.csc.mitv.ui.components.UhdCanvas
 import com.csc.mitv.settings.AerialSettings
-import com.csc.mitv.settings.Restricted
-import com.csc.mitv.settings.KidsWatch
-import com.csc.mitv.apps.SOURCE_KEY_PREFIX
 import com.csc.mitv.wallpaper.PhoneServer
 import com.csc.mitv.wallpaper.Wallpapers
 import com.csc.mitv.system.BootOpen
@@ -293,8 +290,6 @@ class MainActivity : ComponentActivity() {
         SourceLooks.init(this)
         AppNames.init(this)
         AerialSettings.init(this)
-        Restricted.init(this)
-        KidsWatch.start(this)
         // After the settings: the artwork's size follows the number of apps a row.
         TileArtFactory.useCanvasDensity(canvasDensity(resources.displayMetrics) * uhd)
         Sounds.init(this)
@@ -484,11 +479,6 @@ class MainActivity : ComponentActivity() {
         val id = AerialSettings.bootSource
         val pkg = AerialSettings.bootApp
         if (id == null && pkg == null) return
-        // In Kids and Elders mode only what the mode shows.
-        if (Restricted.active && (pkg ?: (SOURCE_KEY_PREFIX + id)) !in Restricted.allowed) {
-            DiagLog.i("$reason: ${id ?: pkg} is not in Kids mode; not opening it")
-            return
-        }
         if (!again && SystemClock.elapsedRealtime() - bootSourceOpenedAt < 15_000) {
             // Said in the log: silent, it hid why the target stayed shut (issue #1725).
             DiagLog.i("$reason: ${id ?: pkg} was opened ${(SystemClock.elapsedRealtime() - bootSourceOpenedAt) / 1000} s ago; not again")
@@ -717,7 +707,6 @@ class MainActivity : ComponentActivity() {
         if (args?.contains("report") == true) {
             writer.print(Diagnostics.report(this))
         } else {
-            writer.println(KidsWatch.diagnosticState())
             DiagLog.dump(writer)
         }
     }
@@ -736,8 +725,6 @@ class MainActivity : ComponentActivity() {
      */
     private fun startScreensaver(asked: Boolean) {
         AerialSettings.relock()
-        // A parent who left Kids mode has walked away.
-        Restricted.rearm()
         if (Wallpapers.screensaver == ScreensaverMode.System) {
             if (asked && !SystemScreensaver.startFirmware(this)) DiagLog.i("no system screensaver to start")
             return
@@ -1033,7 +1020,6 @@ class MainActivity : ComponentActivity() {
             ContextCompat.registerReceiver(this, minuteReceiver, IntentFilter(Intent.ACTION_TIME_TICK), ContextCompat.RECEIVER_NOT_EXPORTED)
             minuteReceiverOn = true
         }
-        KidsWatch.homeInFront = true
         Weather.whileShown(true)
         DiagLog.i("onResume; screensaver after ${idleBeforeScreensaver() / 1000} s")
         restartIdleTimer()
@@ -1073,7 +1059,6 @@ class MainActivity : ComponentActivity() {
         if (locked) return
         vm.resumed = false
         if (minuteReceiverOn) { runCatching { unregisterReceiver(minuteReceiver) }; minuteReceiverOn = false }
-        KidsWatch.homeInFront = false
         Weather.whileShown(false)
         Updates.onHomePaused()
         DiagLog.i("onPause")
@@ -1097,11 +1082,6 @@ class MainActivity : ComponentActivity() {
 
     /** Opens an app, growing it out of its tile. */
     private fun launch(app: AppEntry, bounds: Rect?) {
-        // Kids and Elders mode shows only its own tiles, and none while locked; this is the last word.
-        if (Restricted.active && (app.key !in Restricted.allowed || Restricted.lock != null)) {
-            DiagLog.i("kids: ${app.key} not opened")
-            return
-        }
         // The TV's settings app behind the parental PIN as well, not only Control Center's button.
         if (AerialSettings.locked && SystemProbe.isSettingsApp(this, app.packageName)) {
             vm.whenUnlocked { launch(app, bounds) }

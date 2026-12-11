@@ -99,7 +99,7 @@ object Diagnostics {
             " WRITE_SETTINGS=${Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(context)}" +
             " install=${Build.VERSION.SDK_INT < 26 || pm.canRequestPackageInstalls()}" +
             " location=${granted(context, Manifest.permission.ACCESS_FINE_LOCATION)}" +
-            " usage=${usageStatsAllowed(context)}" + restrictedSettings(context))
+            restrictedSettings(context))
         appendLine("ADB         adb_enabled=${global(context, Settings.Global.ADB_ENABLED)}")
         appendLine("Screensaver enabled=${secure(context, "screensaver_enabled")} components=${secure(context, "screensaver_components")} Aerial's=${Wallpapers.screensaver}")
         // TCL's "open at power-on", which install.sh sets and Aerial cannot write back itself (a
@@ -236,18 +236,6 @@ object Diagnostics {
         val source = runCatching { context.packageManager.getInstallSourceInfo(context.packageName).packageSource }.getOrNull()
         return " package_source=${source ?: "unknown"}"
     }
-
-    /** Whether usage stats may be read (kids mode's look at the app in front). */
-    private fun usageStatsAllowed(context: Context): Boolean = runCatching {
-        val ops = context.getSystemService<android.app.AppOpsManager>() ?: return@runCatching false
-        val mode = if (Build.VERSION.SDK_INT >= 29) {
-            ops.unsafeCheckOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
-        } else {
-            @Suppress("DEPRECATION")
-            ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), context.packageName)
-        }
-        mode == android.app.AppOpsManager.MODE_ALLOWED
-    }.getOrDefault(false)
 
     private fun granted(context: Context, permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

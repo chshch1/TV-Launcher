@@ -9,9 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
-import com.csc.mitv.apps.SOURCE_KEY_PREFIX
 import com.csc.mitv.settings.AerialSettings
-import com.csc.mitv.settings.Restricted
 
 /**
  * A device switched on over HDMI-CEC (One Touch Play: a Switch put in its dock, an Apple TV woken)
@@ -37,13 +35,10 @@ object CecSwitch {
             // The settings are in credential storage, and Compose state: read in here, on the main thread.
             if (!CecSwitch.isUserUnlocked(context)) return
             AerialSettings.init(context)
-            Restricted.init(context)
             val enabled = AerialSettings.cecSwitch
-            val restricted = Restricted.active
-            val allowed = if (restricted) Restricted.allowed.toSet() else emptySet()
             val pending = goAsync()
             Thread {
-                try { onOneTouchPlay(context, intent, enabled, restricted, allowed) } finally { pending.finish() }
+                try { onOneTouchPlay(context, intent, enabled) } finally { pending.finish() }
             }.start()
         }
     }
@@ -66,8 +61,6 @@ object CecSwitch {
         context: Context,
         intent: Intent,
         enabled: Boolean,
-        restricted: Boolean,
-        allowed: Set<String>,
     ) {
         val extras = intent.extras
         // What it carries, for the diagnostics: only one firmware's has been seen, without its extras.
@@ -78,11 +71,6 @@ object CecSwitch {
         val source = pick(sources.map { it.id }, texts) { parentOf(context, it) }?.let { id -> sources.firstOrNull { it.id == id } }
         if (source == null) {
             DiagLog.i("cec: no input matches")
-            return
-        }
-        // Kids and Elders mode switches only to the inputs it shows.
-        if (restricted && SOURCE_KEY_PREFIX + source.id !in allowed) {
-            DiagLog.i("cec: ${source.label} not opened (kids)")
             return
         }
         DiagLog.i("cec: opening ${source.label}")

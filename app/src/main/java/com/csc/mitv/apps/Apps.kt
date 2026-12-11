@@ -233,8 +233,6 @@ object AppCatalog {
     @Volatile var home: List<AppEntry> = emptyList()
     @Volatile var folderApps: Map<String, List<AppEntry>> = emptyMap()
     @Volatile var hiddenApps: List<AppEntry> = emptyList()
-    /** What Kids and Elders mode can show (HomeViewModel.kidsCandidates), for the phone page. */
-    @Volatile var kidsCandidates: List<AppEntry> = emptyList()
 
     /** Arranges Home from the phone page, on the main thread; set while Home is alive. */
     @Volatile var layout: LayoutOps? = null
@@ -309,43 +307,13 @@ object AppCatalog {
                         }
                 }
             }.awaitAll().filterNotNull()
-        }.plus(shortcuts(context, pm)).also {
+        }.also {
             val now = android.os.SystemClock.uptimeMillis()
             lastTiming = longArrayOf(started, queried, now)
             loaded = it
             TileDiskCache.keepOnly(it.mapTo(HashSet()) { app -> app.packageName })
         }
     }
-
-    /**
-     * Places inside firmware apps worth a tile of their own. Xiaomi's children's mode lives in
-     * PatchWall, which owners otherwise never open: it is where the children's channel is, and the
-     * reason to go back to PatchWall at all in a home with Aerial (issue #332). Started directly
-     * (KidsHomeActivity on MiTV-MFTR0), it is not PatchWall's home screen; MainActivity still marks
-     * it opened on purpose, as the guard can see only its package (issue #1918). Home comes back to
-     * Aerial.
-     */
-    private fun shortcuts(context: Context, pm: PackageManager): List<AppEntry> {
-        val kids = Intent("android.intent.action.ENTER_KIDS_MODE").setPackage("com.mitv.tvhome")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val info = runCatching { pm.resolveActivity(kids, 0)?.activityInfo }.getOrNull()?.takeIf { it.exported } ?: return emptyList()
-        return listOf(
-            AppEntry(
-                packageName = KIDS_KEY,
-                label = context.getString(R.string.tile_kids),
-                component = ComponentName(info.packageName, info.name),
-                leanback = false,
-                removable = false,
-                // A picture chosen on the phone page, as for apps (issue #530).
-                art = CustomIcons.load(KIDS_KEY)?.let {
-                    runCatching { TileArtFactory.fromBanner(android.graphics.drawable.BitmapDrawable(android.content.res.Resources.getSystem(), it)) }.getOrNull()
-                } ?: TileArtFactory.forSystem(SystemTile.Kids),
-                shortcut = kids,
-            ),
-        )
-    }
-
-    private const val KIDS_KEY = "shortcut:kids"
 
     /** A tile of the app's [tint] alone, for one whose picture is read a moment later. Not kept in [cache]. */
     private fun placeholder(tint: androidx.compose.ui.graphics.Color): TileArt {

@@ -77,8 +77,6 @@ import com.csc.mitv.system.HomeStatus
 import com.csc.mitv.update.Updates
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.settings.ClockHours
-import com.csc.mitv.settings.Restricted
-import com.csc.mitv.settings.RestrictedKind
 import com.csc.mitv.settings.FocusStyle
 import com.csc.mitv.settings.UiSounds
 import com.csc.mitv.settings.Effects
@@ -124,8 +122,6 @@ fun WallpaperSheet(
     onHomeLock: (on: Boolean) -> Unit,
     onStartScreensaver: () -> Unit,
     onPin: (on: Boolean) -> Unit,
-    /** Kids and Elders mode's setup (behind the PIN). */
-    onKids: () -> Unit,
     /** Whether Aerial is the home screen or guarded, for the About group. */
     homeStatus: HomeStatus,
     /** Control Center's update page, for a new version. */
@@ -212,8 +208,8 @@ fun WallpaperSheet(
                         AerialSettings.PHOTO_MINUTES.map { m ->
                             m to when {
                                 m >= AerialSettings.DAY_MINUTES -> stringResource(R.string.st_photo_every_day)
-                                m >= 60 -> stringResource(R.string.kids_h, m / 60)
-                                else -> stringResource(R.string.kids_m, m)
+                                m >= 60 -> stringResource(R.string.st_hours, m / 60)
+                                else -> stringResource(R.string.st_minutes, m)
                             }
                         },
                         AerialSettings.photoMinutes, { AerialSettings.choosePhotoMinutes(it); Wallpapers.rotateIfDue() }, first = true,
@@ -390,17 +386,6 @@ fun WallpaperSheet(
                         // No scroll of its own here: About sits below now, and a scroll to the
                         // bottom after the focus's own made the sheet jump on every Up (#1606).
                         PinChoice(onPin)
-                    }
-                    SettingRow(R.string.st_kids, stringResource(R.string.st_kids_hint), note) {
-                        ActionChip(
-                            when {
-                                !Restricted.enabled -> stringResource(R.string.st_off)
-                                Restricted.kind == RestrictedKind.Kids -> stringResource(R.string.kids_kind_kids)
-                                else -> stringResource(R.string.kids_kind_elders)
-                            },
-                            Glyph.ChevronRight,
-                            onKids,
-                        )
                     }
                 }
                 // About Aerial, last (issue #1606): Control Center shows only a new version.

@@ -75,8 +75,8 @@ object AerialSettings {
 
     private var chosenFocusStyle by mutableStateOf(FocusStyle.HighContrast)
 
-    /** The style chosen; always the white frame in Elders mode (Restricted), where it is easiest to see (#969). */
-    val focusStyle: FocusStyle get() = if (Restricted.active && Restricted.kind == RestrictedKind.Elders) FocusStyle.HighContrast else chosenFocusStyle
+    /** The style chosen. */
+    val focusStyle: FocusStyle get() = chosenFocusStyle
 
 
     /**
@@ -118,8 +118,8 @@ object AerialSettings {
      */
     private var chosenColumns by mutableIntStateOf(DEFAULT_HOME_COLUMNS)
 
-    /** The number chosen; [Restricted.COLUMNS] in Kids and Elders mode, for bigger tiles from the sofa. */
-    val homeColumns: Int get() = if (Restricted.active) Restricted.COLUMNS else chosenColumns
+    /** The number chosen. */
+    val homeColumns: Int get() = chosenColumns
 
     /**
      * Home shows only its first this many tiles, for trying a nearly empty Home on a TV that has
@@ -185,8 +185,8 @@ object AerialSettings {
     /** Every app's name under its tile, not only the focused one's (issue #28), the top row's on the glass plate too. */
     private var chosenAllNames by mutableStateOf(false)
 
-    /** As chosen; always every name in Elders mode (Restricted). */
-    val showAllNames: Boolean get() = chosenAllNames || (Restricted.active && Restricted.kind == RestrictedKind.Elders)
+    /** As chosen. */
+    val showAllNames: Boolean get() = chosenAllNames
 
     /** Back on Home's top row starts the screensaver, as on tvOS; off for homes where it gets pressed by accident (issue #94). */
     var backStartsScreensaver by mutableStateOf(true); private set

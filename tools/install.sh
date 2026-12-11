@@ -105,8 +105,6 @@ grant() {
   adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow 2>/dev/null || true             # open at power-on
   adb shell appops set "$PKG" WRITE_SETTINGS allow 2>/dev/null || true                  # brightness
   adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow 2>/dev/null || true        # update from Control Center
-  adb shell appops set "$PKG" GET_USAGE_STATS allow 2>/dev/null || true                 # kids mode: what is in front
-  adb shell appops set "$PKG" android:get_usage_stats allow 2>/dev/null || true         # Android 5 names it so
 }
 
 download_apk() (
