@@ -106,7 +106,6 @@ jobs:
           else
             gh release create "$TAG" dist/MiTV-*.apk \
               --title "小米桌面 $version_name（$version_code）" \
-              --notes "小米专用精简版，包名 com.csc.mitv，产物 MiTV.apk。只有小米 / Redmi 适配，无守护版、无航拍、无儿童 / 长辈模式与家长密码。" \
-              --generate-notes
+              --notes "小米专用精简版，包名 com.csc.mitv，产物 MiTV.apk。只有小米 / Redmi 适配，无守护版、无航拍、无儿童 / 长辈模式与家长密码。安装前请确认电视已打开 ADB 调试。"
           fi
           gh release view "$TAG" --json url,assets -q '.url, (.assets[] | .name + " " + (.size|tostring) + " B")'
