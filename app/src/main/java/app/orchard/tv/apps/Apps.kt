@@ -9,7 +9,6 @@ import android.content.pm.PackageManager
 import android.util.Log
 import app.orchard.tv.R
 import app.orchard.tv.guard.HomeGuardService
-import app.orchard.tv.system.CoocaaHome
 import app.orchard.tv.system.TvSource
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -190,15 +189,6 @@ object AppCatalog {
         "com.xiaomi.mitv.tvmanager" to SystemTile.Security,
         "com.xiaomi.mitv.appstore" to SystemTile.Store,
         "com.xiaomi.mitv.mediaexplorer" to SystemTile.Media,
-        // TCL MT5879 (China)
-        "com.tcl.settings" to SystemTile.Settings,
-        "com.tcl.tvsmartalbum" to SystemTile.Photos,
-        "com.tcl.common.weather" to SystemTile.Weather,
-        "com.tcl.MultiScreenInteraction_TV" to SystemTile.Cast,
-        "com.tcl.guard" to SystemTile.Security,
-        "com.tcl.appmarket2" to SystemTile.Store,
-        "com.tcl.ui_mediaCenter" to SystemTile.Media,
-        "com.tcl.browser" to SystemTile.Browser,
     )
 
     /**
@@ -289,27 +279,10 @@ object AppCatalog {
             if (info.exported && info.isEnabled && info.applicationInfo.enabled) found.putIfAbsent(info.packageName, info to false)
         }
         val stockHomes = HashSet<String>()
-        // Skyworth skyT963 (1AA46_V58FP, Android 9) ships three home packages — the 芒果
-        // movieplatform, the officehomepage the Home key opens, and a blank
-        // com.example.android.home stub — and every one got a same-named 原桌面 tile. There, add
-        // only the home the Home key actually opens and drop the stub; other devices are
-        // unaffected.
-        val skyworthHomes = listOf("com.skyworth.officehomepage", "com.tianci.movieplatform")
-            .any { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
-        // The home the Home key opens first: the one the firmware names (CoocaaHome), then the list.
-        // On Skyworth 8R734_A7HP that is com.tianci.movieplatform, and officehomepage, first in the
-        // list for skyT963, is not what the set shows.
-        val preferredHomes = listOfNotNull(CoocaaHome.launcher(context)?.packageName) + SKYWORTH_PREFERRED_STOCK_HOMES
         val stockInfos = stockLaunchers(pm)
-            .filter { !skyworthHomes || it.packageName != "com.example.android.home" }
-            .sortedBy {
-                preferredHomes.indexOf(it.packageName).let { i -> if (i == -1) Int.MAX_VALUE else i }
-            }
         for (info in stockInfos) {
-            if (skyworthHomes && stockHomes.isNotEmpty()) continue
             if (found.putIfAbsent(info.packageName, info to false) == null) stockHomes += info.packageName
         }
-        if (skyworthHomes) found.remove("com.example.android.home")
         found.remove(context.packageName)
 
         val byCategory = HashMap<String, SystemTile>()
@@ -381,9 +354,6 @@ object AppCatalog {
             .apply { eraseColor(tint.copy(alpha = 1f).toArgb()) }.asImageBitmap()
         return TileArt(plain, null, androidx.compose.ui.geometry.Rect.Zero, tint, plain, placeholder = true)
     }
-
-    /** Stock homes worth a 原桌面 tile on Skyworth skyT963, most-used first; see load(). */
-    private val SKYWORTH_PREFERRED_STOCK_HOMES = listOf("com.skyworth.officehomepage", "com.tianci.movieplatform")
 
     /**
      * The TV's own launcher, which some firmwares declare only as a Home: TCL's com.tcl.cyberui

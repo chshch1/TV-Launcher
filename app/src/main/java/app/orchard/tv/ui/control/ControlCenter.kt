@@ -232,10 +232,9 @@ fun ControlCenter(
 private fun KidsPage(vm: HomeViewModel, now: LocalDateTime, takeFocus: Boolean) {
     val first = remember { FocusRequester() }
     val context = LocalContext.current
-    val notches = remember { Brightness.notches(context) }
     val showsVolume = remember { OutputDevice.showsVolume(context) }
-    val showsBrightness = remember { OutputDevice.showsBrightness() && !SystemProbe.hidesBrightness(context) }
-    PollBrightness(vm, notches != null, enabled = takeFocus)
+    val showsBrightness = remember { OutputDevice.showsBrightness() }
+    PollBrightness(vm, enabled = takeFocus)
     LaunchedEffect(Unit) {
         if (!takeFocus) return@LaunchedEffect
         withFrameNanos { }
@@ -254,7 +253,7 @@ private fun KidsPage(vm: HomeViewModel, now: LocalDateTime, takeFocus: Boolean) 
             VolumeRow(vm, first)
             Spacer(Modifier.height(6.dp))
         }
-        if (showsBrightness) BrightnessRow(vm, notches)
+        if (showsBrightness) BrightnessRow(vm)
         Spacer(Modifier.height(6.dp))
         MenuRow(
             Glyph.Shield,
@@ -276,12 +275,9 @@ private fun MainPage(
     onOpen: (android.content.Intent) -> Unit,
 ) {
     val context = LocalContext.current
-    // A Hisense laser set's level (HisenseLaserPanel) and a VIDAA panel's backlight (VidaaBacklight)
-    // are the TV's own notches; every other TV keeps the brightness row it had.
-    val notches = remember { Brightness.notches(context) }
     val showsVolume = remember { OutputDevice.showsVolume(context) }
-    val showsBrightness = remember { OutputDevice.showsBrightness() && !SystemProbe.hidesBrightness(context) }
-    PollBrightness(vm, notches != null, poll)
+    val showsBrightness = remember { OutputDevice.showsBrightness() }
+    PollBrightness(vm, enabled = poll)
     val first = remember { FocusRequester() }
     val personalizeFocus = remember { FocusRequester() }
     val networkFocus = remember { FocusRequester() }
@@ -341,9 +337,7 @@ private fun MainPage(
                 focusRequester = first,
                 modifier = Modifier.onFocusChanged { if (it.isFocused) cameFrom = first },
             ) {
-                // TCL lists no inputs to Android; its own input panel is the next best thing.
-                vm.overlay = if (vm.sources.isEmpty() && SystemProbe.openInputPicker(context)) Overlay.None
-                else Overlay.ControlCenter(CcPage.Inputs)
+                vm.overlay = Overlay.ControlCenter(CcPage.Inputs)
             }
             RoundButton(
                 when (vm.network.kind) { NetKind.Ethernet -> Glyph.Ethernet; NetKind.Offline -> Glyph.Offline; else -> Glyph.Wifi },
@@ -375,7 +369,7 @@ private fun MainPage(
             VolumeRow(vm, cameFrom)
             Spacer(Modifier.height(6.dp))
         }
-        if (showsBrightness) BrightnessRow(vm, notches)
+        if (showsBrightness) BrightnessRow(vm)
 
         Spacer(Modifier.height(6.dp))
         // A parent left Kids and Elders mode: one press back into it, no PIN.
@@ -754,13 +748,9 @@ private fun VolumeRow(vm: HomeViewModel, returnTo: FocusRequester) {
  * too — that copy would read the picture service for a panel nobody can see.
  */
 @Composable
-private fun PollBrightness(vm: HomeViewModel, native: Boolean, enabled: Boolean) {
-    val context = LocalContext.current
-    val xgimi = remember { SystemProbe.xgimiBrightnessLevel() != null }
-    LaunchedEffect(xgimi, native, enabled) {
-        if (!enabled || (!xgimi && !native)) return@LaunchedEffect
-        // XGIMI's Boost is discovered once, before the first poll; it has no saying on a laser set.
-        if (xgimi) vm.discoverBrightnessBoost()
+private fun PollBrightness(vm: HomeViewModel, enabled: Boolean) {
+    LaunchedEffect(enabled) {
+        if (!enabled) return@LaunchedEffect
         while (isActive) {
             delay(700)
             vm.refreshBrightness()
@@ -773,14 +763,8 @@ private fun PollBrightness(vm: HomeViewModel, native: Boolean, enabled: Boolean)
  * says so: a bare "Brightness" with no slider read as broken (Vidda 85V1F-S, FFalcon, issue #130).
  */
 @Composable
-private fun BrightnessRow(vm: HomeViewModel, notches: Int?) {
+private fun BrightnessRow(vm: HomeViewModel) {
     val context = LocalContext.current
-    // XGIMI (GMUI): the real brightness is the DLP light-engine level. It reads through the HAL
-    // class (SystemProbe.xgimiBrightnessLevel) and, on this firmware, writes through it too, so the
-    // row is a slider of the light engine's own levels (1..10) rather than a percentage of the
-    // system setting that moves nothing. [notches] comes from the page: a Hisense laser set's 0..10
-    // or a VIDAA panel's 0..30 level, which the system setting does not move either.
-    val xgimi = remember { SystemProbe.xgimiBrightnessLevel() != null }
     val level = vm.brightness
     if (level == null) {
         MenuRow(Glyph.Sun, stringResource(R.string.cc_brightness), onClick = {
@@ -792,21 +776,10 @@ private fun BrightnessRow(vm: HomeViewModel, notches: Int?) {
             label = stringResource(R.string.cc_brightness),
             glyph = Glyph.Sun,
             level = level,
-            // A Hisense level is notches of its own, not a percentage of anything: show the notch,
-            // the number the TV's own slider shows (4, not 40).
-            value = when {
-                vm.brightnessBoost == true -> "10+"
-                notches != null -> Math.round(level * notches).toString()
-                else -> Math.round(level * 100).toString()
-            },
-            // Brightness.adjust moves 5% a step, and stops at 1%; XGIMI steps its own levels and a
-            // Hisense set its own notches. Only the drag pitch follows this; a key is one step
-            // either way.
-            steps = when {
-                notches != null -> notches
-                xgimi -> SystemProbe.xgimiBrightnessMax
-                else -> 20
-            },
+            value = Math.round(level * 100).toString(),
+            // Brightness.adjust moves 5% a step, and stops at 1%. Only the drag pitch follows this;
+            // a key is one step either way.
+            steps = 20,
             onStep = vm::adjustBrightness,
             onClick = {},
         )

@@ -9,7 +9,6 @@ import app.orchard.tv.settings.Restricted
 import app.orchard.tv.settings.Effects
 import app.orchard.tv.system.DeviceProfile
 import app.orchard.tv.system.DiagLog
-import app.orchard.tv.system.HisenseSources
 import app.orchard.tv.system.SystemProbe
 import app.orchard.tv.update.Updates
 import app.orchard.tv.ui.components.DiagLayers
@@ -94,18 +93,11 @@ class ConfigReceiver : BroadcastReceiver() {
         intent.getStringExtra("open_source")?.let { id ->
             val source = (SystemProbe.inputsToCheck(context) + SystemProbe.sources(context)).firstOrNull { it.id == id }
             resultData = if (source == null) "open_source: no input $id" else runCatching {
-                // Hisense's inputs switch by broadcast (HisenseSources.open), the rest by activity.
-                if (!HisenseSources.open(context, source.intent)) context.startActivity(source.intent)
+                context.startActivity(source.intent)
                 "open_source: ${source.label} -> ${source.intent.component?.flattenToShortString() ?: source.intent.data}" +
                     (source.xiaomiInput?.let { " input=$it" } ?: "")
             }.getOrElse {
-                // As the tile does when nothing answers the passthrough intent: the TV's own picker
-                // (XGIMI DOHKO, Android 14: the tile switched, this said ActivityNotFoundException;
-                // issue #1483, the reporter's selftest).
-                if (it is android.content.ActivityNotFoundException && source.intent.data?.host == "android.media.tv" &&
-                    SystemProbe.openInputPicker(context)
-                ) "open_source: ${source.label} -> the TV's input picker (nothing answers ${source.intent.data})"
-                else "open_source: ${it.javaClass.simpleName} ${it.message}"
+                "open_source: ${it.javaClass.simpleName} ${it.message}"
             }
             return
         }

@@ -36,20 +36,15 @@ import org.json.JSONObject
  */
 object Diagnostics {
 
-    /** Packages Aerial looks for somewhere, by what they mean for it. */
+    /** Packages Aerial looks for somewhere, by what they mean for it: Xiaomi's and the framework's. */
     private val VENDOR_PACKAGES = listOf(
         "com.mitv.tvhome", "com.xiaomi.mitv.settings", "com.xiaomi.mitv.tvplayer", "com.xiaomi.mitv.hyper.screensaver",
-        "com.tcl.settings", "com.tcl.tv", "com.tcl.MultiScreenInteraction_TV", "com.tcl.appmarket2",
-        "com.hisense.vidaaassistant", "com.jamdeo.tv.vod",
-        "com.tianci.tv", "com.skyworth.tv", "com.coocaa.os.launcher",
-        "com.konka.tvsettings", "com.stv.deskplatform",
-        "com.sony.dtv.configsettings",
-        "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx", "com.android.tv.settings",
-        "com.dangbeimarket",
+        "com.mitv.gallery", "com.xiaomi.mitv.mediaexplorer", "com.xiaomi.mitv.appstore",
+        "com.android.tv.settings", "com.google.android.tvlauncher", "com.android.vending",
     )
 
     // AerialDiag is in DiagLog already; AerialWeather names the city.
-    private val LOG_TAGS = listOf("AerialGuard", "AerialUpdates", "AerialStream", "AerialWallpaper", "AerialKonkaSources", "AndroidRuntime")
+    private val LOG_TAGS = listOf("AerialGuard", "AerialUpdates", "AerialStream", "AerialWallpaper", "AndroidRuntime")
 
     /**
      * Whether ART has compiled Aerial with its profile yet. Installed without install.sh (which runs

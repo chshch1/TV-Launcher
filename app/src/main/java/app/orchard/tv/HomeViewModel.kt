@@ -27,7 +27,6 @@ import app.orchard.tv.apps.folderEntry
 import app.orchard.tv.apps.sourceEntry
 import app.orchard.tv.settings.AerialSettings
 import app.orchard.tv.settings.Restricted
-import app.orchard.tv.system.XgimiBoost
 import app.orchard.tv.system.Brightness
 import app.orchard.tv.system.DiagLog
 import app.orchard.tv.system.HomeStatus
@@ -123,7 +122,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Panel brightness 0..1, or null when Aerial cannot change it on this TV. */
     var brightness by mutableStateOf<Float?>(null); private set
-    var brightnessBoost by mutableStateOf<Boolean?>(null); private set
 
     /**
      * When the Control Center row last took a step (uptime ms). The light engine reports the new
@@ -132,17 +130,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
      */
     private var brightnessActedAt = 0L
 
-    /**
-     * Levels the row asked for, newest kept: between the repeats of a held key the engine only needs
-     * the level it is to end on. Written off the main thread, in order.
-     */
-    private val brightnessSteps = Channel<Int>(Channel.CONFLATED)
-
-    /** Pending non-XGIMI brightness step directions (+1 / -1), executed off the main thread. */
+    /** Pending brightness step directions (+1 / -1), executed off the main thread. */
     private val panelBrightnessSteps = Channel<Int>(Channel.UNLIMITED)
-
-    /** XGIMI's light engine steps its own levels; every other TV steps the panel in percent. */
-    private val xgimiBrightness by lazy { SystemProbe.hasXgimiBrightness }
 
     /**
      * Set when Home is pressed: go back to the top row. Done once the window has focus again,
@@ -205,11 +194,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         AppCatalog.pinSource = ::pinSourceById
         AppCatalog.layout = layoutOps
         reload()
-        // The light engine is written off the main thread: a held key repeats every few tens of ms,
-        // and doing the HAL call on the key's own thread left the row lagging behind the picture.
-        viewModelScope.launch(Dispatchers.Default) {
-            for (level in brightnessSteps) SystemProbe.setXgimiBrightnessLevel(level)
-        }
         viewModelScope.launch(Dispatchers.Default) {
             for (dir in panelBrightnessSteps) {
                 val updated = Brightness.adjust(context, dir)
@@ -636,22 +620,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    suspend fun discoverBrightnessBoost() {
-        XgimiBoost.discover(context)
-        refreshBrightness()
-    }
-
-    /** Poll the light engine and Boost together, including changes from the native overlay. */
+    /** Poll the panel level, including changes the TV's own settings made. */
     fun refreshBrightness() {
         viewModelScope.launch {
-            val (level, boost) = withContext(Dispatchers.Default) {
-                Brightness.level(context) to XgimiBoost.enabled()
-            }
+            val level = withContext(Dispatchers.Default) { Brightness.level(context) }
             // A step taken while this read was in flight is newer than the level it read; the poll
-            // after the key is released puts the light engine's own answer back.
+            // after the key is released puts the panel's own answer back.
             if (SystemClock.elapsedRealtime() - brightnessActedAt < POLL_QUIET_MS) return@launch
             brightness = level
-            brightnessBoost = boost
         }
     }
 
@@ -670,19 +646,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun adjustBrightness(direction: Int) {
-        val current = brightness
-        if (xgimiBrightness && current != null) {
-            // Step from what the row shows and hand the write to the queue: the key's own thread
-            // stays free, and the row moves with the picture instead of after it.
-            if (brightnessBoost == true && direction > 0) return
-            // One step down from 10+ is ordinary 10; subsequent steps use DLP levels 9..1.
-            val next = if (brightnessBoost == true) 1f else Brightness.xgimiStep(current, direction) ?: return
-            if (brightnessBoost != null) brightnessBoost = false
-            brightness = next
-            brightnessActedAt = SystemClock.elapsedRealtime()
-            brightnessSteps.trySend(Math.round(next * SystemProbe.xgimiBrightnessMax))
-            return
-        }
         brightnessActedAt = SystemClock.elapsedRealtime()
         panelBrightnessSteps.trySend(direction)
     }

@@ -45,15 +45,6 @@ object GuardSetup {
 
     private const val PREFS = "system"
 
-    /** JMGO's own accessibility service, which filters keys too; see rebindForJmgoKeys. */
-    private const val JMGO_KEY_SERVICE_PACKAGE = "com.jmgo.systemapi"
-    private const val JMGO_TV_PACKAGE = "com.jmgo.tv"
-    private const val KEY_JMGO_KEY_REBIND_BOOT = "jmgo_key_rebind_boot"
-
-    /** JMGO's app that alone may write the enabled list there; see askJmgoHippo. */
-    private const val JMGO_HIPPO_PACKAGE = "com.jmgo.hippo"
-    private const val JMGO_HIPPO_ACTION = "action.jmgo.request.accessibility.service"
-
     private const val KEY_REVIVALS = "revivals"
 
     private const val REVIVAL_WINDOW_MS = 10 * 60 * 1000L
@@ -590,19 +581,6 @@ object GuardSetup {
             .split(':').filter { it.isNotBlank() }
         val others = entries.filter { ComponentName.unflattenFromString(it)?.flattenToString() != me }
         if (others.size == entries.size) return // not enabled at all; ensureEnabled handles that
-        // JMGO: listed and unbound after a standby wake. The writes below would be dropped, and
-        // asking hippo to switch it on changes nothing while it is listed; off, then on, binds it
-        // again (JmGO m7642_JmGO_H800, Android 9, issue #1888: the reporter's adb, "enabled true"
-        // alone left it unbound, false then true brought it back and Home with it).
-        if (jmgoHippo(context)) {
-            intentionalRebindUntil = SystemClock.uptimeMillis() + 3_500
-            lastRevivedAt = SystemClock.elapsedRealtime()
-            askJmgoHippo(context, enabled = false)
-            val app = context.applicationContext
-            Handler(Looper.getMainLooper()).postDelayed({ askJmgoHippo(app, enabled = true) }, 1500)
-            Log.i(TAG, "Home Guard was enabled but not running; asked JMGO's hippo to switch it off and on")
-            return
-        }
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return
         runCatching {
             // A guard that had to be bound again counts as revived: whatever is in front came up
@@ -657,72 +635,8 @@ object GuardSetup {
         }.onFailure { Log.w(TAG, "could not switch accessibility off", it) }
     }
 
-    /**
-     * Whether the firmware is set to open a signal source by itself at power-on: JMGO's Settings
-     * keeps "Startup Source" in persist.sys.boot.source, 0 being its own Home. The TV then starts
-     * its input player seconds before BOOT_COMPLETED, and Aerial must not come over it.
-     */
-    fun startsOnSignalSource(context: Context): Boolean =
-        runCatching { context.packageManager.getPackageInfo(JMGO_TV_PACKAGE, 0) }.isSuccess &&
-            runCatching {
-                val getInt = Class.forName("android.os.SystemProperties")
-                    .getMethod("getInt", String::class.java, Int::class.javaPrimitiveType)
-                getInt.invoke(null, "persist.sys.boot.source", 0) as Int
-            }.getOrDefault(0) != 0
-
-    /**
-     * JMGO S60 (Amlogic T968, Android 5.1): its SystemApi accessibility service asks for key
-     * filtering at runtime, and up to Android 6 a key goes to one filtering service only, the last
-     * bound first and those not marked default before the default one. Bound at boot, Aerial's
-     * service was the first filtered one, so the system handled Home itself and the stock launcher
-     * flashed before the guard's key broadcast brought Aerial back. Switching accessibility off and
-     * on once made the guard take every Home instead (verified there with a real key event).
-     * Done once per boot, named by the kernel's boot id: this device starts at 1970, so its wall
-     * clock cannot tell one boot from the next. Called from the guard when it sees the input
-     * player, since the firmware opens that without Aerial's activity ever running.
-     */
-    fun rebindForJmgoKeys(context: Context) {
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.M) return
-        if (runCatching { context.packageManager.getPackageInfo(JMGO_KEY_SERVICE_PACKAGE, 0) }.isFailure) return
-        val resolved = runCatching {
-            context.packageManager.resolveActivity(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
-                PackageManager.MATCH_DEFAULT_ONLY,
-            )
-        }.getOrNull()
-        if (resolved?.activityInfo?.packageName == context.packageName) return
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return
-        val bootId = runCatching { java.io.File("/proc/sys/kernel/random/boot_id").readText().trim() }
-            .getOrNull()?.takeIf { it.isNotEmpty() } ?: return
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getString(KEY_JMGO_KEY_REBIND_BOOT, null) == bootId) return
-        // Marked first: the switch below unbinds the guard, and the next one must not repeat it.
-        prefs.edit().putString(KEY_JMGO_KEY_REBIND_BOOT, bootId).commit()
-        DiagLog.i("jmgo keys: rebinding accessibility so the remote's keys reach the guard")
-        restartAccessibility(context)
-    }
-
-    private fun jmgoHippo(context: Context): Boolean =
-        runCatching { context.packageManager.getPackageInfo(JMGO_HIPPO_PACKAGE, 0) }.isSuccess
-
-    /**
-     * JMGO projectors let only their own com.jmgo.hippo write enabled_accessibility_services: one
-     * from Aerial is dropped, "mutateSecureSetting disable modify enabled_accessibility_services:
-     * app.orchard.tv" in the log and no error back (S621, Android 13, issue #793; VIMGO C1 Pro,
-     * Android 9, #1887). Hippo switches a service on or off for this broadcast and writes the list
-     * itself, its own key service kept (found in #793, used over ADB on S621, N1 and m7642 by their
-     * owners). "compontentNameStr" is spelled as hippo reads it. Only where the owner granted
-     * WRITE_SECURE_SETTINGS (ensureEnabled), or for a guard already in the list (rebindIfStalled).
-     */
-    private fun askJmgoHippo(context: Context, enabled: Boolean) {
-        runCatching {
-            context.sendBroadcast(
-                Intent(JMGO_HIPPO_ACTION).setPackage(JMGO_HIPPO_PACKAGE)
-                    .putExtra("compontentNameStr", ComponentName(context, HomeGuardService::class.java).flattenToString())
-                    .putExtra("enabled", enabled),
-            )
-        }.onFailure { Log.w(TAG, "could not ask JMGO's hippo", it) }
-    }
+    /** Whether the firmware opens a signal source by itself at power-on; no Xiaomi firmware does. */
+    fun startsOnSignalSource(context: Context): Boolean = false
 
     /**
      * Whether Aerial owns the TV's system screensaver (tools/install.sh sets it when it writes
@@ -967,17 +881,7 @@ object GuardSetup {
             if (!alreadyOn) {
                 lastRevivedAt = SystemClock.elapsedRealtime()
                 Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (entries + me).joinToString(":"))
-                // JMGO drops the write with no error back, and this ran again every 30-60 s,
-                // "turned it back on" each time (VIMGO C1 Pro, Android 9, issue #1887). Hippo
-                // writes it instead (askJmgoHippo).
-                val listed = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-                    .split(':').any { ComponentName.unflattenFromString(it)?.flattenToString() == me }
-                if (!listed && jmgoHippo(context)) {
-                    askJmgoHippo(context, enabled = true)
-                    Log.i(TAG, "Home Guard had been switched off and the firmware kept the list; asked JMGO's hippo to switch it on")
-                } else {
-                    Log.i(TAG, "Home Guard had been switched off; turned it back on")
-                }
+                Log.i(TAG, "Home Guard had been switched off; turned it back on")
             }
             Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
             !alreadyOn

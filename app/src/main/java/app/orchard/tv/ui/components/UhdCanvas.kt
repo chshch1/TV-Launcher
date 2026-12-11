@@ -77,11 +77,9 @@ object UhdCanvas {
         // graphics plane and only send video at 4K. Unless forced, only a chip that says it has a
         // 4K UI plane gets it.
         if (forced == null && !chipHas4kUi()) return no("auto: no 4K UI plane (mode $mode for a $ui UI)")
-        val panel = maxOf(mode, tclPanel(), vendorDisplaySize())
-        // TCL 75Q10L (MT9655) did turn it on by itself, but its HWC composes the 4K surface on the
-        // GPU and sends 1080p to the panel all the same, so it was no sharper and cost about half
-        // a core more (#607); another MT9655 TCL drew Home at 51 ms a frame with it on (#736).
-        // Until a TV is seen to show it 1:1, it stays off unless forced.
+        val panel = maxOf(mode, vendorDisplaySize())
+        // A 4K surface composed on the GPU and sent as 1080p is no sharper and costs about half a
+        // core more, so until a TV is seen to show it 1:1 it stays off unless forced.
         if (forced == null) return no("auto: off until a 4K UI plane is seen to show it ($panel for a $ui UI)")
         // Only whole steps up: a panel barely bigger than the UI gains nothing for 4× the pixels.
         if (ui <= 0 || panel < ui * 2) return no("mode $mode for a $ui UI")
@@ -106,12 +104,8 @@ object UhdCanvas {
     // ro.feature.graphics_4kui=true (#607). MT5895 (Sony X90K, #645) and MT9653 have none.
     private fun chipHas4kUi(): Boolean = systemProperty("ro.feature.graphics_4kui") == "true"
 
-    // TCL reports a 1920×1080 mode on its 4K panels and names the panel in a property (75Q10L, #607).
-    private fun tclPanel(): Int = systemProperty("ro.odm.tcl.panel_resolution")?.substringBefore('x')?.toIntOrNull() ?: 0
-
-    // Hisense names it in another: GX27 (MT9655, Android 14) has vendor.display-size=3840x2160 under
-    // a 1920×1080 mode. Forced on with TCL's property faked to the same size, Aerial got a
-    // 3840×2160 buffer and MStar's HWC said 4K=Y (issue #1461, the reporter with root).
+    // A 4K panel reported behind a 1920×1080 mode names its real size here: vendor.display-size,
+    // as MediaTek boards set it.
     private fun vendorDisplaySize(): Int = systemProperty("vendor.display-size")?.substringBefore('x')?.trim()?.toIntOrNull() ?: 0
 
     private fun systemProperty(key: String): String? = runCatching {

@@ -79,9 +79,8 @@ object CecSwitch {
             return
         }
         DiagLog.i("cec: opening ${source.label}")
-        runCatching {
-            if (!HisenseSources.open(context, source.intent)) context.startActivity(source.intent)
-        }.onFailure { DiagLog.i("cec: open failed ${it.javaClass.simpleName}") }
+        runCatching { context.startActivity(source.intent) }
+            .onFailure { DiagLog.i("cec: open failed ${it.javaClass.simpleName}") }
     }
 
     /**

@@ -301,11 +301,9 @@ fun HomeScreen(
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
     val pillRequester = remember { FocusRequester() }
     val appContext = LocalContext.current
-    val firmwareInputPanel = remember {
-        SystemProbe.tclInputPanel(appContext) != null || SystemProbe.coocaaInputPanel(appContext) ||
-            SystemProbe.tianciInputPanel(appContext) || SystemProbe.tclSourceManagerPanel(appContext) ||
-            SystemProbe.tclQuickPanel(appContext)
-    }
+    // No supported firmware opens an input panel of its own on the input key; kept as a constant so
+    // a profile can turn the behaviour back on.
+    val firmwareInputPanel = false
 
     var focusedKey by remember { mutableStateOf<String?>(null) }
     // Where focus goes when the overlay closes, when that is not the tile it was on. Kept apart
@@ -550,15 +548,7 @@ fun HomeScreen(
                     NativeKeyEvent.KEYCODE_TV_INPUT -> {
                         // Kids and Elders mode switches only to the inputs it shows, as tiles.
                         if (Restricted.active && !firmwareInputPanel) return@onPreviewKeyEvent true
-                        // TCL's firmware opens its own input panel on this key; answering it here
-                        // as well drew both panels at once (TCL MT5879, PR #334).
-                        if (firmwareInputPanel) return@onPreviewKeyEvent false
-                        // With no inputs listed to Android, the key opens the TV's own input panel,
-                        // as Control Center's Inputs button does: the key reached Aerial and only
-                        // showed an empty Inputs page (Philips 75PUF6393/T3, TV838, MStar, Android
-                        // 6, issue #1580, the reporter's log on 1.99).
-                        vm.overlay = if (vm.sources.isEmpty() && SystemProbe.openInputPicker(appContext)) Overlay.None
-                        else Overlay.ControlCenter(CcPage.Inputs)
+                        vm.overlay = Overlay.ControlCenter(CcPage.Inputs)
                         true
                     }
                     else -> false

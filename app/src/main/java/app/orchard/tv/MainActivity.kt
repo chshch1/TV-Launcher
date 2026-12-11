@@ -82,19 +82,14 @@ import app.orchard.tv.system.BootOpen
 import app.orchard.tv.system.CecSwitch
 import app.orchard.tv.system.DiagLog
 import app.orchard.tv.system.FrameStats
-import app.orchard.tv.system.HisiliconTpvSources
 import app.orchard.tv.wallpaper.AerialFormats
 import app.orchard.tv.wallpaper.ScreensaverMode
 import app.orchard.tv.system.SystemScreensaver
-import app.orchard.tv.system.WhaleyBoot
-import app.orchard.tv.system.WhaleyCecSwitch
 import app.orchard.tv.system.Diagnostics
 import app.orchard.tv.system.MissingClipboard
 import app.orchard.tv.system.Sounds
 import app.orchard.tv.system.NetKind
 import app.orchard.tv.system.SystemProbe
-import app.orchard.tv.system.HisenseSources
-import app.orchard.tv.system.KonkaSources
 import app.orchard.tv.system.HomeReopen
 import app.orchard.tv.system.LaunchFallback
 import app.orchard.tv.system.settingsLaunchIntent
@@ -230,7 +225,6 @@ class MainActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null && reopenAsHome()) return
-        WhaleyBoot.turnOffPowerLight(this)
         startReal(savedInstanceState)
     }
 
@@ -298,7 +292,6 @@ class MainActivity : ComponentActivity() {
         SourceLooks.init(this)
         AppNames.init(this)
         AerialSettings.init(this)
-        SystemProbe.noteXgimiFirmware(this)
         Restricted.init(this)
         KidsWatch.start(this)
         // After the settings: the artwork's size follows the number of apps a row.
@@ -369,19 +362,6 @@ class MainActivity : ComponentActivity() {
             IntentFilter(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE).apply { addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE) },
             ContextCompat.RECEIVER_EXPORTED,
         )
-        // Whaley: a device switched on over HDMI-CEC takes the TV while Home is in front and the
-        // owner turned it on (WhaleyCecSwitch); the setting changes in Control Center take effect at once.
-        if (WhaleyBoot.isWhaley(this)) lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                try {
-                    snapshotFlow { AerialSettings.cecSwitch }.collect { on ->
-                        if (on) WhaleyCecSwitch.start(this@MainActivity) else WhaleyCecSwitch.stop()
-                    }
-                } finally {
-                    WhaleyCecSwitch.stop()
-                }
-            }
-        }
         // Control Center shows things that change while it is open (Home Guard binds a few seconds
         // after Aerial starts): look again every few seconds, only while it is open and Aerial is on screen.
         lifecycleScope.launch {
@@ -761,19 +741,6 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Home's bounce did not bring Aerial back in time: the film lets its decoder go as usual. */
-    /**
-     * Hisense: Home back in front with the firmware still on HDMI (HisenseSources.releaseToAndroid).
-     * Asked twice after a resume: once the window is in, and again after the stock launcher, which
-     * may flash up on the way back, has had its moment to select the input again.
-     */
-    private val releaseInput = Runnable {
-        if (!vm.resumed || Wallpapers.sourceInput != null) return@Runnable
-        val app = applicationContext
-        lifecycleScope.launch(Dispatchers.IO) {
-            if (vm.resumed) HisenseSources.releaseToAndroid(app)
-        }
-    }
-
     private val endHomeBounce = Runnable {
         if (vm.homeBounce) DiagLog.i("not back from Home's bounce; the film lets go")
         vm.homeBounce = false
@@ -1172,12 +1139,6 @@ class MainActivity : ComponentActivity() {
                 }
             }, FALLBACK_FOCUS_MS)
         }
-        GuardSetup.rebindForJmgoKeys(this)
-        if (HisenseSources.switchesThroughTransition(this)) {
-            idleHandler.removeCallbacks(releaseInput)
-            idleHandler.postDelayed(releaseInput, 150)
-            idleHandler.postDelayed(releaseInput, 850)
-        }
     }
 
     override fun onPause() {
@@ -1200,7 +1161,6 @@ class MainActivity : ComponentActivity() {
         }
         idleHandler.removeCallbacks(showScreensaver)
         idleHandler.removeCallbacks(dreamCheck)
-        idleHandler.removeCallbacks(releaseInput)
         // From Android 11 the dream is an activity: paused while waiting for it, it showed, and its
         // first frame says whether in time (dreamShowedAfter).
         dreamChecking = false
@@ -1236,10 +1196,6 @@ class MainActivity : ComponentActivity() {
             return
         }
         openedAppSinceHome = true
-        SystemProbe.settingsTileIntent(this, app.packageName)?.let {
-            open(it)
-            return
-        }
         // The stock launcher (Xiaomi's PatchWall, with the maker's own iQIYI / Mango content) opens
         // through the system Home action where it can; see HomeGuardService.openStockLauncher.
         if (HomeGuardService.isStockHome(app.packageName) &&
@@ -1258,13 +1214,6 @@ class MainActivity : ComponentActivity() {
         }
         // Xiaomi's settings tile can close at once like Control Center's button (issue #834).
         LaunchFallback.arm(if (app.packageName == "com.xiaomi.mitv.settings") SystemProbe.settingsFallbacks(this) else emptyList())
-        // Older Konka: an input tile switches like Control Center's list, the input first and then
-        // its page; started directly it showed the input last used (Konka 828, Android 5.0.1, 1.83:
-        // the list switched, the tiles did not; issue #710, the reporter's local build).
-        if (app.source != null && KonkaSources.needsSwitch(app.launchIntent())) {
-            open(app.launchIntent())
-            return
-        }
         try {
             FilmAfterInput.noteOpened(this, app.launchIntent())
             if (app.source != null) allowInputThroughHome(app.launchIntent())
@@ -1273,13 +1222,8 @@ class MainActivity : ComponentActivity() {
             // brought Aerial back 0.2 s after the tile opened it (MiTV-MFFU0, issue #1918, the
             // reporter's log; MiTV-MFTR0 the same). Opened on purpose, like PatchWall's own tile.
             if (app.shortcut != null) allowInputThroughHome(app.launchIntent())
-            if (HisiliconTpvSources.open(this, app.launchIntent())) return
-            if (HisenseSources.open(this, app.launchIntent())) return
             startActivity(settingsLaunchIntent(this, app.launchIntent()), options)
         } catch (e: Exception) {
-            // XGIMI (GMUI): nothing answers the passthrough intent a source tile carries, so the tile
-            // opens the source page of its settings service instead (issue #241).
-            if (app.source != null && (SystemProbe.openXgimiInput(this, app.launchIntent()) || SystemProbe.openInputPicker(this))) return
             // PatchWall's entry needs its permission whether or not the guard runs, and with the
             // guard switched off its tile did nothing (MiTV-ANSP0, Android 9, issue #971).
             if (e is SecurityException && startStockLauncher(app)) {
@@ -1354,17 +1298,7 @@ class MainActivity : ComponentActivity() {
 
     private fun open(intent: Intent) {
         FilmAfterInput.noteOpened(this, intent)
-        if (HisiliconTpvSources.open(this, intent)) return
         if (intent.hasExtra("inputSrc")) allowInputThroughHome(intent)
-        // Older Konka: the input first, then its page, which only shows what is on (issue #710).
-        if (KonkaSources.needsSwitch(intent)) {
-            val app = applicationContext
-            kotlin.concurrent.thread(name = "AerialKonkaInput") {
-                KonkaSources.switchTo(app, intent)
-                runOnUiThread { startPage(intent) }
-            }
-            return
-        }
         startPage(intent)
     }
 
@@ -1372,11 +1306,6 @@ class MainActivity : ComponentActivity() {
         try {
             SystemProbe.startSettingsIntent(this, bareOnRewritingFirmware(intent))
         } catch (e: Exception) {
-            // XGIMI (GMUI): its inputs carry a passthrough intent that nothing answers, so switching
-            // goes through the source page of its settings service (issue #241).
-            if (intent.data?.host == "android.media.tv" &&
-                (SystemProbe.openXgimiInput(this, intent) || SystemProbe.openInputPicker(this))
-            ) return
             LaunchFallback.next()?.let { return open(it) }
             Toast.makeText(this, R.string.unavailable, Toast.LENGTH_SHORT).show()
         }
@@ -1518,7 +1447,7 @@ class MainActivity : ComponentActivity() {
          */
         fun bringBackIntent(context: Context): Intent {
             val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val intent = if ((hidesStandardTasks(context) && isSystemHome(context)) || jmgoHidesStandardTasks(context)) {
+            val intent = if (hidesStandardTasks(context) && isSystemHome(context)) {
                 home.setPackage(context.packageName)
             } else {
                 Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
@@ -1527,25 +1456,11 @@ class MainActivity : ComponentActivity() {
         }
 
         /**
-         * JMGO firmware from Android 13: a standard task's surface stays hidden as on Coocaa's
-         * (window drawn, no visible region in SurfaceFlinger, keys NOT_VISIBLE), and a Home intent
-         * for Aerial's package made a home-type task that showed at once (JMGO N1 Air 4th gen
-         * K637CN, firmware 1.1.31.15, issue #1924, the reporter's dumpsys of both starts; S621
-         * the same, docs/devices/jmgo-s621.md). There Aerial is never the system's Home, since
-         * JmgoWmHook sets JMGO's launcher back as preferred on every Home, so the Home start is
-         * not tied to [isSystemHome] as on Coocaa. Known by JMGO's launcher being installed.
+         * Whether a Home intent for Aerial's package is the start that shows: never on the Xiaomi
+         * firmware Aerial supports, which shows the plain activity start. Kept as a switch so a
+         * profile can turn it on again if a firmware needs it.
          */
-        internal fun jmgoHidesStandardTasks(context: Context): Boolean =
-            Build.VERSION.SDK_INT >= 33 &&
-                runCatching { context.packageManager.getPackageInfo("com.jmgo.launcher", 0) }.isSuccess
-
-        /**
-         * Coocaa firmware (com.tianci.system) from Android 13, where a standard task's surface can stay
-         * hidden (see [bringBackIntent]). Seen on Skyworth 8R734_A7HP and 8R721_A5FP (titanite, PR #992).
-         */
-        internal fun hidesStandardTasks(context: Context): Boolean =
-            Build.VERSION.SDK_INT >= 33 &&
-                runCatching { context.packageManager.getPackageInfo("com.tianci.system", 0) }.isSuccess
+        internal fun hidesStandardTasks(context: Context): Boolean = false
 
         /**
          * Whether the system's Home is Aerial. Also when no Home is chosen yet but Aerial is one of

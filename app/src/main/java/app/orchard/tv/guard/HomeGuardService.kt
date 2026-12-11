@@ -38,7 +38,6 @@ import app.orchard.tv.dream.AerialDream
 import app.orchard.tv.settings.AerialSettings
 import app.orchard.tv.system.BootOpen
 import app.orchard.tv.system.CecSwitch
-import app.orchard.tv.system.CoocaaHome
 import app.orchard.tv.system.DeviceProfile
 import app.orchard.tv.system.DiagLog
 import app.orchard.tv.system.SystemProbe
@@ -177,6 +176,10 @@ class HomeGuardService : AccessibilityService() {
     private fun isPatchwallHomeCover(pkg: String, cls: String): Boolean =
         pkg == PATCHWALL && cls == PATCHWALL_BOOT && recoveryWindow()
 
+    /**
+     * Whether the front has to be read from usage stats on a timer: Android 6 and older, where
+     * PatchWall raises no window change, or a stock launcher known to come up without one.
+     */
     private fun continuousForegroundCheck(): Boolean =
         Build.VERSION.SDK_INT <= Build.VERSION_CODES.M || INVISIBLE_LAUNCHERS.any { it in stockHomes }
 
@@ -276,7 +279,7 @@ class HomeGuardService : AccessibilityService() {
 
     /** A package installer or app store, what an update from Control Center leaves in front. */
     private fun isInstaller(pkg: String): Boolean =
-        "installer" in pkg || pkg == "com.android.vending" || pkg == "com.dangbeimarket"
+        "installer" in pkg || pkg == "com.android.vending"
 
     /** Whether usage stats, where Aerial may read them, show a stock launcher in front now. */
     private fun stockLauncherByUsageStats(): Boolean {
@@ -585,23 +588,6 @@ class HomeGuardService : AccessibilityService() {
         DiagLog.i("guard: $how; running what was put off while locked")
         if (skipReason == null) takeOverOnceSettled(how, woke = true)
         else Log.i(TAG, "$how; not taking over Home ($skipReason)")
-    }
-
-    /**
-     * Dangbei's projector firmware sends this from its shutdown path about half a second before it
-     * force-stops Aerial. On the DBF3 Air (MStar m7221, Android 8.0) that force-stop, with the
-     * guard bound and a window's detach still queued behind a busy android.ui thread, crashed
-     * system_server with a null view in ViewRootImpl, and the light stayed off until the power was
-     * pulled (issue #1497, the reporter's logcat saved across the crash). Out of the list before
-     * the stop, the guard is not in that path. The force-stop would have taken it out anyway, and
-     * the next start puts it back (ensureEnabled), so nothing is lost; if Aerial is not stopped,
-     * SCREEN_ON puts it back.
-     */
-    private val dangbeiShutdown = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            DiagLog.i("guard: Dangbei shutdown broadcast; out of the list before the firmware stops Aerial")
-            GuardSetup.stepOutForShutdown(this@HomeGuardService)
-        }
     }
 
     private val screenOn = object : BroadcastReceiver() {
@@ -1146,8 +1132,6 @@ class HomeGuardService : AccessibilityService() {
         watchCecInput()
         volumeSeen = volumeNow()
         registerReceiver(screenOn, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) })
-        // Sent by system_server (non-protected), so it needs an exported receiver on Android 14.
-        ContextCompat.registerReceiver(this, dangbeiShutdown, IntentFilter(DANGBEI_STR_SHUTDOWN), ContextCompat.RECEIVER_EXPORTED)
         @Suppress("DEPRECATION")
         ContextCompat.registerReceiver(this, homeKey, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS), ContextCompat.RECEIVER_NOT_EXPORTED)
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, adbObserver)
@@ -1428,48 +1412,17 @@ class HomeGuardService : AccessibilityService() {
         // take-over in onCreate and the one at the connection are a few seconds apart, and the
         // second redid Home's resume (MiTV-MFTR0).
         if (last == null && SystemClock.uptimeMillis() - broughtBackAt < 30_000) return
-        // JMGO S60: with its Settings' "Startup Source" set, the TV opens that input seconds before
-        // BOOT_COMPLETED. Android 5.1 does not let the guard read usage stats, so this take-over saw
-        // no front and pulled Aerial over the input (2026-11-07 boot: "front unknown; bringing
-        // Aerial back" right after the input). The input is what the viewer is waiting for; Home
-        // still brings Aerial back, and the key rebind runs here because no Aerial activity starts.
-        // inBootWindow also counts from BOOT_COMPLETED: see its comment for the dexopt-slowed boot.
+        // A firmware that opens a signal source by itself before BOOT_COMPLETED: that input is what
+        // the viewer is waiting for. No Xiaomi firmware does (GuardSetup.startsOnSignalSource).
         if (last == null && inBootWindow() && GuardSetup.startsOnSignalSource(this)) {
             DiagLog.i("guard: $reason; the TV starts on a signal source; leaving it")
-            GuardSetup.rebindForJmgoKeys(this)
             return
         }
-        // XGIMI Z9X (MT9660-class, Android 13, GMUI v6.17.12): with no HOME preferred-activity on
-        // record, power-on and wake land on the firmware's own Home chooser
-        // (com.xgimi.xgimiframeworkui/.resolver.ResolverActivity) and stay there: usage stats name
-        // com.xgimi.xgimiframeworkui, which is no stock home, so the guard left it ("leaving it
-        // there") on every take-over, and the firmware force-stopped Aerial every ~30 s during the
-        // boot on top. The chooser's own "always" does not persist across reboots there, and
-        // set-home-activity reports success without changing what HOME resolves to. Treat the
-        // chooser like a stock launcher so the take-over covers boot and wake, the same condition
-        // frontAfterHome already accepts right after a Home press (issue #44). The same chooser
-        // also serves "open with", but only right after a revival or a wake, which is rarer than a
-        // boot and was already accepted there. Android's own chooser likewise: on OBE C3 Ultra
-        // (MT9669, Android 9, issue #1401) the firmware's FallbackHome joins the Home candidates
-        // during the boot, the system drops the preferred Home for the changed set and asks, and
-        // the guard left android/ResolverActivity there for good ("user unlocked with android in
-        // front; leaving it there").
-        // JMGO S60 (Amlogic T968, Android 5.1): its TV app declares Home, so the guard counted it as
-        // the stock launcher by package alone and pulled Aerial back over the input
-        // AmlogicTvActivity had just opened, leaving Aerial's Home on screen. That activity is the
-        // input player, not a Home, so it never is one whatever opened it; the package's Home is its
-        // MainActivity, which the package check still covers. Not timed by BootOpen: this TV sets
-        // its clock from the network a while into the boot, which dates the saved open as another
-        // boot and let the guard take over 34 s after the input had opened anyway.
-        val jmgoPlayer = last != null && last.first == JMGO_TV &&
-            last.second.endsWith(".AmlogicTvActivity")
-        if (jmgoPlayer) {
-            DiagLog.i("guard: $reason with JMGO's TV player in front; leaving it")
-            // The firmware can open the input without Aerial's activity ever running, and then the
-            // once-per-boot key rebind there would not happen (seen on this TV's boot).
-            GuardSetup.rebindForJmgoKeys(this)
-        }
-        val stockInFront = last == null || (last.first in stockHomes && !jmgoPlayer) ||
+        // Android's own Home chooser: during the boot the firmware's FallbackHome joins the Home
+        // candidates, the system drops the preferred Home for the changed set and asks with
+        // android/ResolverActivity. Treated like a stock launcher so the take-over covers boot and
+        // wake.
+        val stockInFront = last == null || last.first in stockHomes ||
             isHomeChooser(last.first, last.second) ||
             firmwarePushedAtBoot(last.first) ||
             (coveredSilently && aerialCoveredUnseen(last))
@@ -1493,7 +1446,7 @@ class HomeGuardService : AccessibilityService() {
         }
         if (!stockInFront) {
             Log.i(TAG, "$reason with ${last.first} in front; leaving it there")
-            if (seen == null && !jmgoPlayer) watchUnseenApp(last.first)
+            if (seen == null) watchUnseenApp(last.first)
             return
         }
         if (SystemClock.uptimeMillis() < allowStockUntil) return
@@ -1534,7 +1487,6 @@ class HomeGuardService : AccessibilityService() {
         removeBanner.run()
         runCatching { unregisterReceiver(packageChanges) }
         runCatching { unregisterReceiver(screenOn) }
-        runCatching { unregisterReceiver(dangbeiShutdown) }
         runCatching { unregisterReceiver(homeKey) }
         if (uiBoostWatched) {
             uiBoostWatched = false
@@ -1789,15 +1741,8 @@ class HomeGuardService : AccessibilityService() {
         }
     }
 
-    /**
-     * Hisense VIDAA handles volume in its own firmware, which never sees keys that went through an
-     * accessibility filter: with the filter on, the volume keys did nothing anywhere, though this
-     * service passes them on (VIDAA_TV, RTD2851D, Android 10, issue #7). Home is no help there
-     * either: VIDAA starts its launcher by component, or Aerial through persist.vt.use_home_pkg.
-     */
-    private val keysPassThrough by lazy {
-        VIDAA_PACKAGES.any { runCatching { packageManager.getPackageInfo(it, 0) }.isSuccess }
-    }
+    /** No Xiaomi firmware needs its keys left unfiltered; kept as a switch for a profile. */
+    private val keysPassThrough: Boolean = false
 
     /**
      * Redmi Projector Lite (Projector_10, CVTE/ASU Android 9) runs a vendor cleanup in its normal
@@ -1811,19 +1756,14 @@ class HomeGuardService : AccessibilityService() {
      * after Android's 5 s hold (issue #883, the reporter's log). Known by YunOS's home shell being
      * installed.
      *
-     * Not on Coocaa, though its CVTE firmware has the same AT package: Coocaa C10 (3H352_C10,
-     * Hi3751V350, Android 9) dispatched every volume press the filter passed on a second time,
-     * one lift for the two, and the other ran on as Android's repeats, the volume to 0 or 100.
-     * 1.76, which left a default Home's keys alone there, stepped once a press (issue #1113, the
-     * reporter's system_server log). Known by Coocaa's system app; not tested on a C10.
      */
     /** [DeviceProfile.filterHomeAlways]; the profile is in credential storage, so false while locked. */
     private fun filterHomeAlways(): Boolean =
         GuardSetup.isUserUnlocked(this) && DeviceProfile.current(this).filterHomeAlways
 
     private val defaultHomeNeedsHomeFilter by lazy {
-        fun installed(name: String) = runCatching { packageManager.getPackageInfo(name, 0) }.isSuccess
-        (installed("com.cvte.factory.at") && !installed("com.tianci.system")) || installed("com.yunos.tv.homeshell")
+        // Redmi Projector Lite (Projector_10, CVTE/ASU Android 9): see above.
+        runCatching { packageManager.getPackageInfo("com.cvte.factory.at", 0) }.isSuccess
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -2030,7 +1970,7 @@ class HomeGuardService : AccessibilityService() {
                     KeyEvent.KEYCODE_VOLUME_DOWN -> -1
                     else -> 0
                 }
-                if (volumeRepeatDirection != 0 && (repeatsHeldVolume || takenVolumeLiftSeen)) {
+                if (volumeRepeatDirection != 0 && takenVolumeLiftSeen) {
                     volumeRepeatShowsUi = false
                     volumeRepeatUntil = SystemClock.uptimeMillis() + VOLUME_REPEAT_MAX_MS
                     handler.postDelayed(volumeRepeat, ViewConfiguration.getKeyRepeatTimeout().toLong())
@@ -2115,11 +2055,6 @@ class HomeGuardService : AccessibilityService() {
         }
     }
 
-    /** See takeVolumeKey. */
-    private val repeatsHeldVolume by lazy {
-        runCatching { packageManager.getPackageInfo("com.tcl.settings", 0) }.isSuccess
-    }
-
     /**
      * What Android does for a Home press it sees, and so does not for one the filter took: Xiaomi's
      * settings panel (a system dialog window over the activity) stayed over Aerial, which was in
@@ -2157,13 +2092,9 @@ class HomeGuardService : AccessibilityService() {
     }
 
     /**
-     * The task centre Home opens. Dangbei OS (D5X Pro, Android 9) keeps its own recents app for the
-     * remote's D-pad and leaves SystemUI's in place behind it, so the global action still opens the one
-     * the remote cannot drive: start the vendor activity when the set has one, else the system's.
+     * The task centre Home opens: Xiaomi's own overlay where the firmware has one, else the
+     * system's recents as the global action opens them.
      */
-    /** When Home held sent TCL's task manager broadcast, in uptime; see the stock launcher check. */
-    private var tclTaskCentreAt = Long.MIN_VALUE / 2
-
     private fun openRecents() {
         // Xiaomi's task centre is a system overlay, not an exported RecentsActivity.
         // Its normal-permission service initializes the overlay before toggling it.
@@ -2173,21 +2104,6 @@ class HomeGuardService : AccessibilityService() {
             (service.permission.isNullOrEmpty() ||
                 ContextCompat.checkSelfPermission(this, service.permission) == PackageManager.PERMISSION_GRANTED)) {
             if (runCatching { startService(Intent().setComponent(xiaomi).putExtra("recent_control", 2)) }.getOrNull() != null) return
-        }
-        // TCL's task manager (TaskManagerActivity) is not exported. Held, Home makes the firmware
-        // send this broadcast to TCL's launcher, which opens it; the receiver is exported without a
-        // permission. Verified on TCL 65Q9K (tcl_mt5879_cn, Android 11), issue #1354.
-        val tcl = ComponentName("com.tcl.cyberui", "com.tcl.global.history.receiver.GlobalHistoryReceiver")
-        val receiver = runCatching { packageManager.getReceiverInfo(tcl, 0) }.getOrNull()
-        if (receiver?.enabled == true && receiver.applicationInfo.enabled && receiver.exported &&
-            receiver.permission.isNullOrEmpty()) {
-            val sent = runCatching {
-                sendBroadcast(Intent(TCL_TASK_CENTRE).setComponent(tcl).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES))
-            }.isSuccess
-            if (sent) {
-                tclTaskCentreAt = SystemClock.uptimeMillis()
-                return
-            }
         }
         for (action in TASK_CENTRE_ACTIONS) {
             val intent = Intent(action)
@@ -2302,26 +2218,6 @@ class HomeGuardService : AccessibilityService() {
             goHome()
             return
         }
-        // Old VIDAA (Android 5.1.1, Hi3751v620): the remote has no Home key, and its smart key (F12)
-        // is taken in system_server to show Jamdeo's GlobalPanel, a system overlay whose only window
-        // event names a RelativeLayout. The reporters asked for the key to be Home everywhere
-        // (issue #808, events from the reporter's logcat): close the panel and bring Aerial back.
-        // Not tried on that TV.
-        // Android 6 VIDAA too (MSD6A648): the firmware maps the remote's Home to F12 and shows the
-        // same GlobalPanel (a full-screen system overlay, type 2014) for it, and VIDAA keys are not
-        // filtered (keysPassThrough), so every Home showed the panel for about 5 s and from Settings
-        // it stayed (issue #1505, the reporter's dumpsys and logcat). Not tried on that TV either.
-        // Not while the stock launcher was opened on purpose: from Aerial's tile it comes up with
-        // this panel, which was closed at once and the launcher with it (Hi3751V551, Android 5.1,
-        // issue #1502, the reporter's log: "opened on purpose", then "Jamdeo's panel").
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.M && pkg == JAMDEO_LAUNCHER && isJamdeoPanel(cls) &&
-            pkg in stockHomes && !screenOff && SystemClock.uptimeMillis() >= allowStockUntil
-        ) {
-            DiagLog.i("guard: Jamdeo's panel over ${before ?: "?"}; closing it and bringing Aerial back")
-            performGlobalAction(GLOBAL_ACTION_BACK)
-            goHome()
-            return
-        }
         if (firmwarePushedAtBoot(pkg) && isActivity(pkg, cls) && !screenOff) {
             DiagLog.i("guard: $pkg/$cls came up at boot with no key pressed; bringing Aerial back")
             goHome()
@@ -2343,17 +2239,6 @@ class HomeGuardService : AccessibilityService() {
                 bootStockShown = true
                 handler.removeCallbacks(endBootStockHold)
                 handler.postDelayed(endBootStockHold, DeviceProfile.current(this).bootStockMs.toLong())
-            }
-            // The task manager opened for Home held: on TCL T966D5 (Android 14, issue #1402) and
-            // Q9L Pro (#1369) the launcher's broadcast brings up its MainActivity, the task manager
-            // inside it, and the guard took it away a second later. On TCL 65Q9K (MT5879) the same
-            // broadcast opens TaskManagerActivity, a screen of its own, and this never comes up.
-            if (!allowed && cls in stockHomes.getValue(pkg) &&
-                SystemClock.uptimeMillis() - tclTaskCentreAt < TCL_TASK_CENTRE_MS) {
-                tclTaskCentreAt = Long.MIN_VALUE / 2
-                Log.i(TAG, "$pkg came up for its task manager after Home was held; leaving it in front")
-                allowStockLauncher()
-                return
             }
             // Only the stock launcher's home activity itself, not its dialogs or other screens.
             // Not gated on isDefaultHome(): see takeOverIfStockHomeInFront.
@@ -2462,15 +2347,6 @@ class HomeGuardService : AccessibilityService() {
         runCatching { packageManager.getActivityInfo(android.content.ComponentName(pkg, cls), 0) }.isSuccess
     }
 
-    /**
-     * Jamdeo's GlobalPanel: a window of the launcher's process that is no activity of it. The
-     * Android 5.1 event named a RelativeLayout (issue #808); on Android 6 the panel's root view
-     * class was not in the report (#1505), so any view that is no activity or dialog counts.
-     */
-    private fun isJamdeoPanel(cls: String): Boolean =
-        cls == "android.widget.RelativeLayout" ||
-            (Build.VERSION.SDK_INT == Build.VERSION_CODES.M && !isActivity(JAMDEO_LAUNCHER, cls) && !cls.contains("Dialog"))
-
     /** True for packages with a launcher entry, i.e. apps rather than system overlays and dialogs. */
     private fun isApp(pkg: String): Boolean =
         packageManager.getLeanbackLaunchIntentForPackage(pkg) != null || packageManager.getLaunchIntentForPackage(pkg) != null
@@ -2524,19 +2400,15 @@ class HomeGuardService : AccessibilityService() {
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
             PackageManager.MATCH_DEFAULT_ONLY,
         )
-        // Coocaa's launcher (Skyworth 9H89_G91 and 9S60_G60, Android 8) declares only private
-        // categories such as android.intent.category.HOME.CC; the firmware starts it by component
-        // (issues #69, #73). Coocaa 8R134_P6E (RTD2885N, Android 11) uses
-        // smartdevice.intent.category.LITE_HOME instead (issue #122). Every MAIN activity is
-        // listed so their filters can be read.
+        // A launcher may declare only a private vendor Home category (android.intent.category.HOME.*),
+        // which the firmware starts by component. Every MAIN activity is listed so their filters can
+        // be read.
         val vendor = runCatching {
             packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN), PackageManager.GET_RESOLVED_FILTER)
                 .filter { ri -> ri.filter?.categoriesIterator()?.asSequence()?.any(Companion::isVendorHomeCategory) == true }
         }.getOrDefault(emptyList())
-        // The TV player is where inputs play, even where it also declares a Home filter: TCL
-        // 85G60E (Android 11) lists com.tcl.tv as a Home next to com.tcl.cyberui, and every input
-        // switch, from Aerial or the remote, was taken back at once (issue #223). It stays one
-        // only where it is the Home the system resolves.
+        // The TV player is where inputs play, even where it also declares a Home filter (see
+        // INPUT_PLAYERS). It stays one only where it is the Home the system resolves.
         val resolved = resolvedHome().also {
             cachedResolvedHome = it
             resolvedHomeCached = true
@@ -2575,8 +2447,7 @@ class HomeGuardService : AccessibilityService() {
             .groupBy({ it.activityInfo.packageName }, { it.activityInfo.name })
             .mapValues { it.value.toSet() }
         // Some launchers register Home on a trampoline that starts the screen actually shown, which
-        // declares no Home filter itself: LeTV's ExternalJumpActivity opens ui.activity.Launcher
-        // (LeTV Zero65 Pro, eUI 8.2, Android 6; reported with a local build in issue #121).
+        // declares no Home filter itself; see HOME_SCREENS_BEHIND_TRAMPOLINES.
         var next = homes.mapValues { (pkg, classes) ->
             classes + HOME_SCREENS_BEHIND_TRAMPOLINES[pkg].orEmpty().filter { isActivity(pkg, it) }
         }
@@ -2587,17 +2458,6 @@ class HomeGuardService : AccessibilityService() {
         }.filterValues { it.isNotEmpty() }
         next = (next.keys + unfiltered.keys).associateWith {
             next[it].orEmpty() + unfiltered[it].orEmpty()
-        }
-        // Tianci / Coocaa: the launcher the firmware names in persist.service.homepage.* first for
-        // its package, so the 原桌面 tile opens that one and not another activity of the package
-        // (Skyworth 8R734_A7HP: the AI launcher com.coocaa.aigc.home.home.rootpage.HomeActivity, in
-        // com.tianci.movieplatform, declares no Home; that package's HOME.CC is the older UI).
-        CoocaaHome.launcher(this)?.takeIf { isActivity(it.packageName, it.className) }?.let { own ->
-            next = next + (own.packageName to (setOf(own.className) + next[own.packageName].orEmpty()))
-        }
-        // And the screen of the mode it is in (elder, kids), which the Home key opens instead.
-        CoocaaHome.modeScreen(this)?.takeIf { isActivity(it.packageName, it.className) }?.let { mode ->
-            next = next + (mode.packageName to (next[mode.packageName].orEmpty() + mode.className))
         }
         stockHomes = next
         // Kept in the companion: a tile pressed while the guard is unbound still has to be
@@ -2790,7 +2650,6 @@ class HomeGuardService : AccessibilityService() {
         private const val UI_BOOST = "mitv_fast_cur_anim_scale"
         /** MediaTek's MonitorActivityController setting; see watchRunningPackage. */
         private const val RUNNING_PACKAGE = "running_package_name"
-        private const val XGIMI_FRAMEWORK = "com.xgimi.xgimiframeworkui"
         /** Linux input codes of a remote's Home key: KEY_HOME and KEY_HOMEPAGE; see isStrayHome. */
         private const val SCAN_KEY_HOME = 102
         private const val SCAN_KEY_HOMEPAGE = 172
@@ -2823,11 +2682,9 @@ class HomeGuardService : AccessibilityService() {
             else -> false
         }
 
-        /** The system's chooser asking which Home to use: XGIMI's own, or Android's (see takeOver). */
+        /** The system's chooser asking which Home to use (see takeOver). */
         internal fun isHomeChooser(pkg: String, cls: String): Boolean =
-            (pkg == XGIMI_FRAMEWORK && cls.endsWith(".resolver.ResolverActivity")) ||
-                (pkg == "android" && cls == "com.android.internal.app.ResolverActivity")
-        private const val JMGO_TV = "com.jmgo.tv"
+            pkg == "android" && cls == "com.android.internal.app.ResolverActivity"
         private const val FOREGROUND_POLL_MS = 1_000L
         private const val FOREGROUND_LOOKBACK_MS = 10_000L
         /** How far back to look for the front when no window has been seen; see frontByUsage. */
@@ -2846,27 +2703,14 @@ class HomeGuardService : AccessibilityService() {
          * the class is the one usage stats record at every boot there).
          */
         private const val PATCHWALL_BOOT = "com.mitv.tvhome.BootActivity"
-        /** Hisense VIDAA's launcher, invisible to window changes; see foregroundCheck. */
-        private const val VIDAA_LAUNCHER = "com.jamdeo.tv.vod"
-
         /** Stock launchers that come to the front with no window change; see foregroundCheck. */
-        private val INVISIBLE_LAUNCHERS = setOf(VIDAA_LAUNCHER, "com.ktcp.launcher")
-        /** Actions the firmware's own task centre answers, tried in order before SystemUI's recents. */
-        private const val JAMDEO_LAUNCHER = "com.jamdeo.launcher"
-        private const val TCL_TASK_CENTRE ="com.tcl.action.OPEN_GLOBAL_HISTORY"
-        /** How long after that broadcast TCL's launcher coming up is its task manager (1 s seen, #1402). */
-        private const val TCL_TASK_CENTRE_MS = 4_000L
+        private val INVISIBLE_LAUNCHERS = setOf<String>()
         /** How long a Home press may stay down and keep the filter on for its lift; a lost lift ends it. */
         private const val HOME_DOWN_KEEP_MS = 10_000L
         private const val AFTER_UPDATE_MS = 1_500L
-        private const val DANGBEI_STR_SHUTDOWN = "com.dangbei.action.STR_SHUTDOWN"
-        private val TASK_CENTRE_ACTIONS = listOf("com.dangbei.recentstask.action.SHOW_RECENTS_FOR_USER")
-        private val TASK_CENTRE_ACTIVITIES = listOf(
-            // Tencent Aurora 5S / Skyworth A4141 (Amlogic, issue #1463).
-            ComponentName("com.skyworthdigital.recentsmanager", "com.skyworthdigital.recentsmanager.RecentTaskActivity"),
-            // Not Dangbei's ChildRecentActivity: on the DBX5 Ultra (mt5879, Android 11) it is the
-            // watch history, not the running apps (issue #1525, the reporter's retest of 1.97).
-        )
+        /** The firmware's own task centre, if any: none on the Xiaomi firmware. */
+        private val TASK_CENTRE_ACTIONS = emptyList<String>()
+        private val TASK_CENTRE_ACTIVITIES = emptyList<ComponentName>()
         private const val VOLUME_REPEAT_MAX_MS = 8_000L
         private const val HOME_PAUSE_MS = 400L
         /** "homekey" came 350 ms or more after the key while Aerial was busy (see noteHomeInAerial). */
@@ -3104,29 +2948,20 @@ class HomeGuardService : AccessibilityService() {
             context.getSharedPreferences(QUIET_HOME_PREFS, Context.MODE_PRIVATE).edit().putStringSet("apps", next).apply()
         }
 
-        /** VIDAA's assistant and its launcher (聚好看), on the two VIDAA builds reported (issues #7, #40). */
-        private val VIDAA_PACKAGES = listOf("com.hisense.vidaaassistant", "com.jamdeo.tv.vod")
         /**
-         * The apps that play the TV's inputs (SystemProbe's TCL, Xiaomi and Skyworth routes).
-         * HiSilicon's TV player declares a TV_HOME category and plays the input picked in Coocaa's
-         * source dialog: taken for the stock launcher, it was closed half a second after every
-         * switch to HDMI (Coocaa C10 projector 3H352_C10, Android 9, issue #779, with the log).
+         * The apps that play the TV's inputs (SystemProbe's Xiaomi routes). One that declares Home
+         * is still no launcher to keep away: it plays the input that was picked.
          */
-        private val INPUT_PLAYERS = setOf("com.tcl.tv", "com.xiaomi.mitv.tvplayer", "com.skyworth.tv", "com.hisilicon.tvui")
-        /**
-         * Packages that declare Home but are no launcher to keep away. LeTV's app daemon shows its
-         * DaemonActivity on the way into apps, and every app the viewer opened was taken back
-         * within seconds; its children's app has a Home of its own and is opened on purpose (LeTV
-         * X3-55 Pro, Android 5.0.1, issue #328).
-         */
-        private val NOT_LAUNCHERS = setOf("com.stv.appdaemon", "com.letv.lekids")
+        private val INPUT_PLAYERS = setOf("com.xiaomi.mitv.tvplayer")
+        /** Packages that declare Home but are no launcher to keep away; none on the Xiaomi firmware. */
+        private val NOT_LAUNCHERS = emptySet<String>()
 
         /** A Home above the launchers' priority named as a setup or provisioning step. */
         internal fun isSetup(ri: android.content.pm.ResolveInfo): Boolean =
             ri.priority > 0 && Regex("setup|provision", RegexOption.IGNORE_CASE)
                 .containsMatchIn(ri.activityInfo.packageName + "/" + ri.activityInfo.name)
-        /** TV services whose input switch shows the stock launcher on the way (Skyworth, #155). */
-        private val SOURCE_SWITCHERS = setOf("com.tianci.tv")
+        /** TV services whose input switch shows the stock launcher on the way; none on the Xiaomi firmware. */
+        private val SOURCE_SWITCHERS = emptySet<String>()
         private const val BANNER_MS = 8_000L
         private const val VENDOR_HOME_PREFIX = "android.intent.category.HOME."
         private const val VENDOR_HOME_SUFFIX = "_HOME"
@@ -3143,17 +2978,9 @@ class HomeGuardService : AccessibilityService() {
                     !category.endsWith("_AT_HOME"))
 
         /** Launcher package to the screens its Home trampoline opens; see refreshStockHomes. */
-        private val FIRMWARE_BOOT_APPS = setOf("com.yunos.tv.bluray")
+        private val FIRMWARE_BOOT_APPS = emptySet<String>()
 
-        private val HOME_SCREENS_BEHIND_TRAMPOLINES = mapOf(
-            "com.stv.deskplatform" to listOf("com.stv.deskplatform.ui.activity.Launcher"),
-            // Tencent 极光 boxes: Home is LauncherMainActivity, the screen shown is this one
-            // (极光盒子 6SE Q0102, Android 10, issue #270; 7S, Android 14, #269).
-            "com.ktcp.launcher" to listOf("com.ktcp.launcher.activity.LauncherHomeSingleTaskActivity"),
-            // Dangbei launcher preinstalled by Skyworth: Tianci's Home starts cos.launcher.Mac, the
-            // screen shown is this one (7S72_G25, m7221, Android 8, issue #1297, the reporter's log).
-            "com.cos.launcher" to listOf("com.dangbei.tvlauncher.IndexActivity"),
-        )
+        private val HOME_SCREENS_BEHIND_TRAMPOLINES = emptyMap<String, List<String>>()
 
         /**
          * Launcher screens a firmware starts by component that declare no Home filter at all, by
@@ -3166,42 +2993,6 @@ class HomeGuardService : AccessibilityService() {
          * not return it either.
          */
         private val FIRMWARE_HOMES_WITHOUT_FILTER = mapOf(
-            "com.skyworth.panasonichome" to listOf("com.skyworth.panasonichome.MainActivity"),
-            // Coocaa's AI launcher, started by com.tianci.system's SLauncher on the Home key and at
-            // power-on (Coocaa C10 projector 3H352_C10, Android 9, issue #487, with the log; Coocaa
-            // P60, Android 11; Skyworth 7T863_N6E, Android 10, issue #106). It declares no Home.
-            "com.coocaa.aigc.home" to listOf("com.coocaa.aigc.home.home.rootpage.HomeActivity"),
-            // What Tianci shows as its home, named only in persist.service.homepage.cls; the
-            // package's HOME.CC is on MainActivity (Skyworth 7S70_A9, Android 8, issues #106 #461).
-            // Its elder mode's home, ElderMainActivity, is the one com.tianci.system starts on the
-            // Home key once that mode is on (Skyworth 8R40_G20, RTD2852, Android 8, issue #1626;
-            // persist.service.model.cls names it, see CoocaaHome.modeScreen).
-            // And the AI launcher built into this package rather than com.coocaa.aigc.home, where
-            // persist.service.homepage.* does not name it: Skyworth 8R710_A6E (rtd2885p, Android
-            // 13, issue #1787, the reporter's report) showed it as the stock launcher and the guard
-            // never took it for one. Only where the package has that activity (isActivity).
-            "com.tianci.movieplatform" to listOf(
-                "com.coocaa.homepage.vast.HomePageActivity",
-                "com.ccos.cooui.movieplatform.ElderMainActivity",
-                "com.coocaa.aigc.home.home.rootpage.HomeActivity",
-            ),
-            // China Mobile "Mobile HD Box 6" 2024 (Skyworth E900V21F, S905L3S, Android 9): the
-            // firmware starts LeJia's DesktopActivity by component at power-on and on the Home
-            // key. It declares CATEGORY_HOME, but queryIntentActivities(HOME) from a third-party
-            // process returns nothing (the firmware filters Home candidates by signature), so
-            // resolve-activity stays on FallbackHome and set-home-activity rejects Aerial with
-            // "cannot be home". Verified on device; dumpsys and logs in the linked issue.
-            "com.mylejia.launcher" to listOf("com.mylejia.launcher.activity.DesktopActivity"),
-            // TCL's launcher on sugarcane_mi (MStar m7221, Android 8.0): a Home query from Aerial
-            // found nothing at all, not even this, so it stayed in front after every power-on until
-            // Aerial was opened once (issue #1076, the reporter's agent sampling every 2 minutes).
-            // Other TCLs list it as a Home; the class is theirs (sugarcane #898, MT5879).
-            "com.tcl.cyberui" to listOf("com.tcl.cyberui.MainActivity"),
-            // Hisense VIDAA's 聚好看 on VIDAA_TV V7N_Ultra (MT9653, Android 11): Home showed it, the
-            // diagnostics list it as a Home candidate (priority 50), yet the guard did not keep it
-            // away, so Home stayed there and its usage stats were not watched (issue #700). Not
-            // seen on a TV here; named so it counts wherever the activity exists.
-            "com.jamdeo.tv.vod" to listOf("com.ju.main.launcher.LauncherActivity"),
             // Xiaomi's office mode (办公模式) home on Mi TV 4 (MiTV4-ANSM0, Android 6.0.1): with it
             // on, Aerial stopped from the task list never came back, as the guard did not count
             // it (issue #861, the reporter's mResumedActivity). The elderly mode's home is
@@ -3215,14 +3006,8 @@ class HomeGuardService : AccessibilityService() {
             "com.mitv.tvhome.atv" to listOf("com.mitv.tvhome.atv.app.PatchWallActivity"),
         )
 
-        /**
-         * Home activities with a negative priority that a firmware really starts, by package. Hisense
-         * VIDAA_TV (MT9653, Android 11) brings up its voice launcher's HomeActivity (priority -150)
-         * at Home and on wake; reported with a local build in issue #261.
-         */
-        private val LOW_PRIORITY_HOMES = mapOf(
-            "com.keylab.speech.view.vidaa" to "com.ju.secondscreen.HomeActivity",
-        )
+        /** Home activities with a negative priority a firmware really starts; none on the Xiaomi firmware. */
+        private val LOW_PRIORITY_HOMES = emptyMap<String, String>()
 
         @Volatile
         private var instance: HomeGuardService? = null

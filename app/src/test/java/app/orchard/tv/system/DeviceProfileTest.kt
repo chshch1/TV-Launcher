@@ -35,9 +35,10 @@ class DeviceProfileTest {
         assertEquals(mapOf(4 to 23, 5 to 24, 6 to 25), mfzp0.xiaomiSourceIds)
 
         assertTrue(DeviceProfile.match(json, "MiTV_MFTP0", 0)!!.ignoresPictureBacklight)
-        // Whaley WTV43K1J lets its launcher show at boot (#902); nothing else does.
-        assertEquals(1000, DeviceProfile.match(json, "WTV43K1J", 0)!!.bootStockMs)
         assertEquals(0, DeviceProfile.match(json, "MiTV-NSOP0", 22)!!.bootStockMs)
+        // Only Xiaomi and Redmi entries are shipped.
+        assertNull(DeviceProfile.match(json, "WTV43K1J", 0))
+        assertNull(DeviceProfile.match(json, "KONKA Android TV V810", 0))
         assertNull(DeviceProfile.match(json, "MiTV-MFTP1", 0))
     }
 
