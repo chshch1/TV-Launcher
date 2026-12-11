@@ -1,5 +1,7 @@
 name: Build Release APK
 
+# Verify the configured release signing secrets on this run.
+
 on:
   push:
     branches:
