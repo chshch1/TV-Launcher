@@ -255,7 +255,7 @@ object Updates {
         NotNewer,
     }
 
-    /** The official package. Copies renamed for one firmware (OPPO, see docs/devices) cannot update from the release. */
+    /** The official package. Copies renamed for one firmware (OPPO) cannot update from the release. */
     private const val PACKAGE = "com.csc.mitv"
 
     /** Whether this copy can update itself from the release at all. */
@@ -265,7 +265,7 @@ object Updates {
      * Downloads this flavor's APK of the latest release and installs it. Android 9 and later, a
      * PackageInstaller session first (installBySession), as only a session can carry the dex
      * metadata that has the system compile Aerial as it installs. Where the session fails, the system
-     * installer by ACTION_VIEW, as before Android 9: TCL's verifier (docs/devices/tcl-mt5879-cn.md)
+     * installer by ACTION_VIEW, as before Android 9: TCL's verifier
      * passes only installs that go through com.android.packageinstaller, as Dangbei's do, and an
      * ACTION_VIEW on the APK makes the installer itself the one installing. The APK must be this package, signed
      * with this copy's key and no older, or the installer would only fail with a less clear message.
@@ -330,7 +330,7 @@ object Updates {
      * The session also carries the new APK's dex metadata (assets/aerial-dm, see app/build.gradle.kts)
      * as aerial.dm, from Android 9: the system then compiles Aerial with its Baseline Profile as it
      * installs (Xiaomi MiTV-MFTR0: status speed-profile, reason install-dm). Without it the update ran
-     * uncompiled until the next one, its main thread about twice as slow (docs/PERF-2026-10-30.md).
+     * uncompiled until the next one, its main thread about twice as slow .
      * Should a firmware refuse the metadata, the APK alone once more ([withDm]).
      */
     @RequiresApi(28)

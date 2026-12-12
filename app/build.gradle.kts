@@ -36,7 +36,7 @@ android {
     }
 
     // The TVs only accept updates signed with the key Aerial was first installed with. That key
-    // lives outside version control in local/ (see docs/HANDOFF.md); without it the build falls
+    // lives outside version control in local/; without it the build falls
     // back to this machine's debug key, which installs fresh but cannot update existing copies.
     val signingProps = rootProject.file("local/signing.properties")
     signingConfigs {
@@ -70,9 +70,6 @@ android {
         compose = true
         buildConfig = true
     }
-    testOptions {
-        unitTests.isIncludeAndroidResources = true
-    }
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "kotlin-tooling-metadata.json")
     }
@@ -83,12 +80,8 @@ kotlin {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
     // Compose 1.9.5, the last release that runs on Android 5.0 (1.10 raised minSdk to 23).
     val composeBom = platform("androidx.compose:compose-bom:2025.11.01")
-    testImplementation(composeBom)
-    testImplementation("androidx.compose.ui:ui-test-junit4")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
@@ -113,7 +106,7 @@ dependencies {
  * Aerial with its Baseline Profile as it installs. System installers ignore the profile inside the
  * APK (assets/dexopt), and the background job that would compile it later needs an idle device,
  * which a TV that is on never is (Xiaomi MiTV-MFTR0: not once in 8 hours), so without this an
- * updated Aerial ran uncompiled until the next update (docs/PERF-2026-10-30.md).
+ * updated Aerial ran uncompiled until the next update.
  *
  * AGP's dex metadata maps API levels to files in dex-metadata-map.properties (28-30: profile format
  * 010, 31 and up: 015; the wrong one is ignored with "Profile version mismatch"). Xiaomi's Android

@@ -22,7 +22,7 @@ import java.io.File
  * Installed from a USB stick, an app store, TCL 多屏互动 or a phone's ADB tool, and on the update
  * from 1.71 to 1.72, Aerial runs uncompiled (odex about 48 KB, against about 8 MB compiled on
  * Xiaomi MiTV-MFTR0 and TCL MT5879), its main thread about twice as slow, until the next update from
- * Control Center (docs/PERF-2026-10-30.md).
+ * Control Center.
  *
  * Android 12 and later: by itself, once per version, a while after another app has come in front,
  * so that Aerial's restart is not seen; no confirmation is asked there. Android 7 to 11: first,
