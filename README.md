@@ -73,7 +73,7 @@ TV-Launcher/
 │   │   ├── settings/                 个性化项的持久化
 │   │   └── update/                   读取本仓库 Release 的更新与安装
 │   ├── src/main/assets/              devices.json、手机设置页 web/index.html
-│   └── src/main/res/                 图标、字体子集、字符串（中 / 英）
+│   └── src/main/res/                 图标、按键音、字符串（中 / 英）
 └── .github/workflows/
     └── build-release.yml             打 tag 构建 / 发布 Release
 ```
@@ -89,7 +89,7 @@ TV-Launcher/
 | 视频 | Media3 ExoPlayer 1.8.1（屏保与视频壁纸） |
 | 手机设置页 | NanoHTTPD 2.3.1 局域网服务 + ZXing 3.5.3 二维码 |
 | 天气 | Open-Meteo，位置固定沧州（38.3112, 116.8533） |
-| 包体优化 | R8 + 资源压缩、去 core library desugaring、字体子集化、只留中英两套字符串 |
+| 包体优化 | R8 + 资源压缩、去 core library desugaring、用系统字体（不再打包 Inter）、只留中英两套字符串 |
 | 平台 | minSdk 21 / targetSdk 34 / compileSdk 36，Android TV 与电视盒子 |
 | 签名 | `CN=MiTV Release, O=CSC, C=CN`，SHA-256 `b0dd437d569369b6fdbb21ca7457fc2ce4f7eecaeb34a1b91af5b75a18061bc5` |
 | CI | `build-release.yml`（构建 / Release APK） |
@@ -168,6 +168,6 @@ adb uninstall com.csc.mitv
 
 ## 📄 许可证
 
-[MIT](LICENSE)。Inter 字体使用 [SIL Open Font License](FONT-LICENSE-OFL.txt)。系统 App 的图标来自 [Material Symbols](https://github.com/google/material-design-icons)（Apache 2.0）。天气数据来自 [Open-Meteo](https://open-meteo.com)。
+[MIT](LICENSE)。界面用系统字体。系统 App 的图标来自 [Material Symbols](https://github.com/google/material-design-icons)（Apache 2.0）。天气数据来自 [Open-Meteo](https://open-meteo.com)。
 
 本项目基于 [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv)（MIT）。

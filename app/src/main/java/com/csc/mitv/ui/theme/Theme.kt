@@ -1,22 +1,17 @@
 package com.csc.mitv.ui.theme
 
-import android.os.Build
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
-import com.csc.mitv.R
 import android.content.Context
 import android.graphics.Typeface
 import android.text.TextPaint
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlin.concurrent.thread
 
 /**
@@ -61,80 +56,65 @@ object Motion {
 /** True when the TV's animator scale is 0 ("remove animations"). Motion collapses to fades. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
-// Inter has an optical size axis. Text sizes get the 14pt master, display sizes the 32pt master,
-// the way SF Pro switches between Text and Display. Font variations need Android 8.0; before that
-// every weight would come out as Inter Regular, so those TVs use the system's Roboto instead.
-@OptIn(ExperimentalTextApi::class)
-private fun inter(opticalSize: Float) = if (Build.VERSION.SDK_INT < 26) FontFamily.SansSerif else FontFamily(
-    (1..9).map { i ->
-        val w = i * 100
-        Font(
-            R.font.inter,
-            FontWeight(w),
-            variationSettings = FontVariation.Settings(
-                FontVariation.weight(w),
-                FontVariation.Setting("opsz", opticalSize),
-            ),
-        )
-    },
-)
-
-val InterText = inter(14f)
-val InterDisplay = inter(32f)
+// The system font: the bundled Inter is gone. It is a variable font, which needs Android 8.0, and
+// every TV this builds for runs Android 6 -- they were drawing Roboto through the fallback below
+// all along, so the file never reached the screen and only weighed down the APK. Weights above 600
+// still come out bold and 500 regular, which is what these sets look like today.
+val UiFont = FontFamily.SansSerif
 
 object Type {
     val Clock = TextStyle(
-        fontFamily = InterDisplay, fontWeight = FontWeight.W700,
+        fontFamily = UiFont, fontWeight = FontWeight.W700,
         fontSize = 104.sp, letterSpacing = (-0.04).em, color = Palette.Label,
     )
     /** Over and under the large clock: the date, and the weather. */
     val ClockDate = TextStyle(
-        fontFamily = InterDisplay, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = FontWeight.W600,
         fontSize = 19.sp, letterSpacing = (-0.005).em, color = Palette.Label,
     )
     val ClockDetail = TextStyle(
-        fontFamily = InterText, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = FontWeight.W600,
         fontSize = 16.sp, color = Palette.Label,
     )
     /**
-     * The smaller clocks (Home's small clock, Control Center, the screensaver). Display cuts and
-     * negative tracking made their digits run together at these sizes (#494), so they take the
-     * text cut and open tracking. Size is set where used.
+     * The smaller clocks (Home's small clock, Control Center, the screensaver). The big clock's
+     * tight tracking made their digits run together at these sizes (#494), so they open it instead.
+     * Size is set where used.
      */
     val SmallClock = TextStyle(
-        fontFamily = InterText, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = FontWeight.W600,
         letterSpacing = 0.05.em, color = Palette.Label,
     )
     val LargeTitle = TextStyle(
-        fontFamily = InterDisplay, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = FontWeight.W600,
         fontSize = 26.sp, letterSpacing = (-0.015).em, color = Palette.Label,
     )
     val Title = TextStyle(
-        fontFamily = InterDisplay, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = FontWeight.W600,
         fontSize = 19.sp, letterSpacing = (-0.01).em, color = Palette.Label,
     )
     val Headline = TextStyle(
-        fontFamily = InterText, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = FontWeight.W600,
         fontSize = 15.sp, letterSpacing = (-0.005).em, color = Palette.Label,
     )
     val Body = TextStyle(
-        fontFamily = InterText, fontWeight = FontWeight.W500,
+        fontFamily = UiFont, fontWeight = FontWeight.W500,
         fontSize = 14.sp, color = Palette.Label,
     )
     val Callout = TextStyle(
-        fontFamily = InterText, fontWeight = FontWeight.W500,
+        fontFamily = UiFont, fontWeight = FontWeight.W500,
         fontSize = 13.sp, color = Palette.SecondaryLabel,
     )
     val Caption = TextStyle(
-        fontFamily = InterText, fontWeight = FontWeight.W500,
+        fontFamily = UiFont, fontWeight = FontWeight.W500,
         fontSize = 11.sp, letterSpacing = 0.01.em, color = Palette.SecondaryLabel,
     )
 }
 
 /**
- * Loads Home's fonts on a background thread while the activity is still being created. The first
- * text Home measured did it on the main thread: making Inter's typefaces, and with them the
- * system's fallback chain (dozens of Noto fonts), took 58 ms of the first frame on a cold start
+ * Loads the fonts Home needs on a background thread while the activity is still being created. The
+ * expensive part is not the typeface but the fallback chain behind it: shaping a line of Chinese
+ * pulls in the system's CJK fonts, which took 58 ms of the first frame on a cold start
  * (Xiaomi MiTV-MFTR0, release build, perfetto). Compose keeps resolved typefaces in a cache shared
  * by every resolver, and the system keeps the fonts it loaded, so the main thread finds them ready.
  * If the main thread gets there first it simply loads them itself, as before.
@@ -149,20 +129,17 @@ object FontWarmup {
         thread(name = "AerialFonts", priority = Thread.NORM_PRIORITY) {
             runCatching {
                 val resolver = createFontFamilyResolver(app)
-                val faces = listOf(
-                    InterText to FontWeight.W500, InterText to FontWeight.W600,
-                    InterDisplay to FontWeight.W500, InterDisplay to FontWeight.W600,
-                ).mapNotNull { (family, weight) -> resolver.resolve(family, weight).value as? Typeface }
                 // Shaping a line with Latin, digits and CJK loads the fallback fonts Home's names,
                 // clock and weather need.
                 val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply { textSize = 28f }
-                for (face in faces.ifEmpty { listOf(Typeface.DEFAULT) }) {
-                    paint.typeface = face
+                for (weight in listOf(FontWeight.W500, FontWeight.W600)) {
+                    paint.typeface = resolver.resolve(UiFont, weight).value as? Typeface
+                        ?: Typeface.DEFAULT
                     paint.measureText(SAMPLE)
                 }
             }
         }
     }
 
-    private const val SAMPLE = "MiTV 0123456789:° 设置天气相册应用 Настройки"
+    private const val SAMPLE = "MiTV 0123456789:° 设置天气相册应用"
 }
