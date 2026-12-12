@@ -122,10 +122,9 @@ fun Modifier.smoothBorder(width: Dp, color: Color, radius: Dp): Modifier = drawW
     }
 }
 
-/** Disabled when software rendering (`soft_layer`) is forced or under Robolectric JVM tests. */
+/** Disabled when software rendering (`soft_layer`) is forced. */
 @Volatile
-var allowHardwareBitmaps: Boolean =
-    android.os.Build.VERSION.SDK_INT >= 26 && android.os.Build.FINGERPRINT != "robolectric"
+var allowHardwareBitmaps: Boolean = android.os.Build.VERSION.SDK_INT >= 26
 
 /**
  * An immutable copy. The renderer uploads an immutable bitmap once; a mutable one used in a shader

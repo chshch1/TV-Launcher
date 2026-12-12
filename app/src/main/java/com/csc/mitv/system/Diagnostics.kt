@@ -44,22 +44,14 @@ object Diagnostics {
     private val LOG_TAGS = listOf("AerialGuard", "AerialUpdates", "AerialStream", "AerialWallpaper", "AndroidRuntime")
 
     /**
-     * Whether ART has compiled Aerial with its profile yet. Installed without install.sh (which runs
-     * `compile -m speed`), Aerial runs interpreted until the system's background job compiles it,
-     * and Home's start takes about twice as long (Xiaomi MiTV-MFTR0: tiles at 0.8 s against 0.4 s).
+     * How much code ART compiled beside the APK. Installed without `compile -m speed`, Aerial runs
+     * interpreted until the system's background job compiles it, and Home's start takes about twice
+     * as long (Xiaomi MiTV-MFTR0: tiles at 0.8 s against 0.4 s). The oat folder cannot be listed by
+     * the app, only opened by name.
      */
     private fun compiled(context: Context): String {
-        val profile = runCatching {
-            val s = androidx.profileinstaller.ProfileVerifier.getCompilationStatusAsync().get(2, java.util.concurrent.TimeUnit.SECONDS)
-            if (s.profileInstallResultCode == androidx.profileinstaller.ProfileVerifier.CompilationStatus.RESULT_CODE_ERROR_UNSUPPORTED_API_VERSION)
-                "profile state not readable on this Android"
-            else "with profile=${s.isCompiledWithProfile}, profile waiting=${s.hasProfileEnqueuedForCompilation()}, code=${s.profileInstallResultCode}"
-        }.getOrElse { "profile state unknown (${it.javaClass.simpleName})" }
-        // The compiled code beside the APK: a few hundred KB when only verified (interpreted), several
-        // MB when compiled (TCL MT5879, Android 11, "speed": the profile state is not readable there).
-        // The oat folder cannot be listed by the app, only opened by name.
         val oat = com.csc.mitv.update.SelfCompile.odexBytes(context)?.div(1024)
-        return "$profile; odex ${oat?.let { "$it KB" } ?: "-"}"
+        return "odex ${oat?.let { "$it KB" } ?: "-"}"
     }
 
     fun report(context: Context): String = buildString {

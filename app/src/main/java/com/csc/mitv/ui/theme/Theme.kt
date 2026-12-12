@@ -57,23 +57,27 @@ object Motion {
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
 // The system font: the bundled Inter is gone. It is a variable font, which needs Android 8.0, and
-// every TV this builds for runs Android 6 -- they were drawing Roboto through the fallback below
-// all along, so the file never reached the screen and only weighed down the APK. Weights above 600
-// still come out bold and 500 regular, which is what these sets look like today.
+// every TV this builds for runs Android 6 -- they were drawing the system font through the fallback
+// below all along, so the file never reached the screen and only weighed down the APK.
 val UiFont = FontFamily.SansSerif
+
+// These TVs have two weights, regular and bold: the three or four steps of a webfont collapse onto
+// them, and asking for 500 or 600 only hid that. Every set below picks one of these two.
+private val UiRegular = FontWeight.Normal
+private val UiBold = FontWeight.Bold
 
 object Type {
     val Clock = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W700,
+        fontFamily = UiFont, fontWeight = UiBold,
         fontSize = 104.sp, letterSpacing = (-0.04).em, color = Palette.Label,
     )
     /** Over and under the large clock: the date, and the weather. */
     val ClockDate = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = UiBold,
         fontSize = 19.sp, letterSpacing = (-0.005).em, color = Palette.Label,
     )
     val ClockDetail = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = UiBold,
         fontSize = 16.sp, color = Palette.Label,
     )
     /**
@@ -82,31 +86,31 @@ object Type {
      * Size is set where used.
      */
     val SmallClock = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = UiBold,
         letterSpacing = 0.05.em, color = Palette.Label,
     )
     val LargeTitle = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = UiBold,
         fontSize = 26.sp, letterSpacing = (-0.015).em, color = Palette.Label,
     )
     val Title = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = UiBold,
         fontSize = 19.sp, letterSpacing = (-0.01).em, color = Palette.Label,
     )
     val Headline = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W600,
+        fontFamily = UiFont, fontWeight = UiBold,
         fontSize = 15.sp, letterSpacing = (-0.005).em, color = Palette.Label,
     )
     val Body = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W500,
+        fontFamily = UiFont, fontWeight = UiRegular,
         fontSize = 14.sp, color = Palette.Label,
     )
     val Callout = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W500,
+        fontFamily = UiFont, fontWeight = UiRegular,
         fontSize = 13.sp, color = Palette.SecondaryLabel,
     )
     val Caption = TextStyle(
-        fontFamily = UiFont, fontWeight = FontWeight.W500,
+        fontFamily = UiFont, fontWeight = UiRegular,
         fontSize = 11.sp, letterSpacing = 0.01.em, color = Palette.SecondaryLabel,
     )
 }
@@ -132,7 +136,7 @@ object FontWarmup {
                 // Shaping a line with Latin, digits and CJK loads the fallback fonts Home's names,
                 // clock and weather need.
                 val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply { textSize = 28f }
-                for (weight in listOf(FontWeight.W500, FontWeight.W600)) {
+                for (weight in listOf(UiRegular, UiBold)) {
                     paint.typeface = resolver.resolve(UiFont, weight).value as? Typeface
                         ?: Typeface.DEFAULT
                     paint.measureText(SAMPLE)

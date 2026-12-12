@@ -29,7 +29,7 @@ object OutputDevice {
     }
 
     /** Android's volume is fixed (Android 5.0+): the sound's level is set past this device. */
-    fun volumeFixed(context: Context): Boolean = Build.VERSION.SDK_INT >= 21 && runCatching {
+    fun volumeFixed(context: Context): Boolean = runCatching {
         (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).isVolumeFixed
     }.getOrDefault(false)
 
