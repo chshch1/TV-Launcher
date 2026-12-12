@@ -3,6 +3,7 @@ package com.csc.mitv.system
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,31 +15,18 @@ import org.robolectric.RuntimeEnvironment
 class DeviceProfileTest {
     private val json = java.io.File("src/main/assets/devices.json").readText()
 
-    /** The entries as the Kotlin table had them before they moved to devices.json. */
-    @Test fun builtInEntriesMatchTheOldTable() {
-        val nsop0 = DeviceProfile.match(json, "MiTV-NSOP0", 22)!!
-        assertEquals(mapOf(6 to "HDMI 1", 5 to "HDMI 2", 4 to "HDMI 3", 3 to "TV", 1 to "DTMB", 0 to "AV"), nsop0.labels)
-        assertEquals(mapOf(6 to 23, 5 to 24, 4 to 25), nsop0.xiaomiSourceIds)
-
-        val mftr0 = DeviceProfile.match(json, "MiTV_MFTR0", 0)!!
-        assertEquals(setOf(8), mftr0.hiddenHardware)
-        assertEquals(mapOf(1 to "ATV", 0 to "DTMB", 2 to "AV", 6 to "HDMI 2 (eARC)"), mftr0.labels)
-
-        val mffu1 = DeviceProfile.match(json, "MiTV-MFFU1", 0)!!
-        assertEquals(mapOf(9 to "DP", 10 to "USB-C"), mffu1.labels)
-        assertEquals(mapOf(9 to 29, 10 to 30), mffu1.xiaomiSourceIds)
-
-        assertEquals(mapOf(6 to 23), DeviceProfile.match(json, "MiTV_ANTL0", 0)!!.xiaomiSourceIds)
-
-        val mfzp0 = DeviceProfile.match(json, "MiTV-MFZP0", 0)!!
-        assertEquals(setOf(7), mfzp0.hiddenHardware)
-        assertEquals(mapOf(4 to 23, 5 to 24, 6 to 25), mfzp0.xiaomiSourceIds)
-
-        assertTrue(DeviceProfile.match(json, "MiTV_MFTP0", 0)!!.ignoresPictureBacklight)
-        // Only Xiaomi and Redmi entries are shipped.
+    /** Only Mi TV 4 / 4A / 4X / 3S and Mi Box 4 are shipped; everything else matches nothing. */
+    @Test fun onlyTheSupportedModelsAreInTheTable() {
+        assertNotNull(DeviceProfile.match(json, "MiTV4-ANSM0", 22, 8))
+        assertNotNull(DeviceProfile.match(json, "MiTV4A", 21))
+        assertNull(DeviceProfile.match(json, "MiTV-NSOP0", 22))
+        assertNull(DeviceProfile.match(json, "MiTV_MFTR0", 0))
+        assertNull(DeviceProfile.match(json, "MiTV-MFFU1", 0))
+        assertNull(DeviceProfile.match(json, "MiTV_ANTL0", 0))
+        assertNull(DeviceProfile.match(json, "MiTV_MFZP0", 0))
+        assertNull(DeviceProfile.match(json, "MiTV-MFTP0", 0))
+        assertNull(DeviceProfile.match(json, "MiTV-MTTP0", 0))
         assertNull(DeviceProfile.match(json, "WTV43K1J", 0))
-        assertNull(DeviceProfile.match(json, "KONKA Android TV V810", 0))
-        assertNull(DeviceProfile.match(json, "MiTV-MFTP1", 0))
     }
 
     /** MiTV4-ANSM0: the fallback only below firmware 22 (#375). */

@@ -2,7 +2,7 @@
 
 Android 应用（`app/`），Kotlin + Jetpack Compose（不用 androidx.tv 和 Material，全部自绘）。包名 `com.csc.mitv`，应用名「小米桌面」，产物 `MiTV.apk`；minSdk 21（Android 5.0），targetSdk 34，compileSdk 36，Compose 固定 1.9.x（BOM 2025.11.01，1.10 起要求 Android 6.0）。比 minSdk 新的接口都要按 `Build.VERSION.SDK_INT` 判断，`./gradlew lintDebug` 的 NewApi 检查能找出漏掉的地方。
 
-本仓库是上游 `pengchujin/aerial-tv` 的小米专用精简版：只保留小米 / Redmi 的适配，`lite/` 模块、守护版（无障碍接管）、航拍影片、峰米适配、儿童 / 长辈模式、家长密码都已删除，只有一个 `:app` 模块、一个 APK、一套构建任务，没有 flavor。
+本仓库是上游 `pengchujin/aerial-tv` 的小米专用精简版：只保留小米电视 4 / 4A / 4X / 3S 与小米盒子 4（均为 Android 6）的适配，`lite/` 模块、守护版（无障碍接管）、航拍影片、峰米适配、儿童 / 长辈模式、家长密码都已删除，只有一个 `:app` 模块、一个 APK、一套构建任务，没有 flavor。
 
 ## 目录一览
 
@@ -20,7 +20,7 @@ app/src/main/java/com/csc/mitv/
 │                            VideoWallpaper、SourceWallpaper、FilmGlass、FilmAfterInput
 ├── ui/control/ControlCenter.kt   信号源、网络、设置、音量、亮度、个性化、升级提示
 ├── ui/wallpaper/WallpaperSheet.kt  个性化面板 + 手机扫码卡片
-├── wallpaper/               Wallpapers（来源/选择/烘焙）、Gradients（14 张内置图）、Images、
+├── wallpaper/               Wallpapers（来源/选择/烘焙）、Placeholder（占位图）、Images、
 │                            ScreensaverVideos、VideoFrames、PhoneServer（NanoHTTPD + 二维码）
 ├── settings/AerialSettings.kt  偏好（SharedPreferences "settings"）
 ├── update/                  检查、下载、安装、更新说明、自编译
@@ -29,7 +29,7 @@ app/src/main/java/com/csc/mitv/
                              Diagnostics、HomeReopen、BootOpen、CecSwitch、OutputDevice、
                              DeviceClass、SettingsLaunch、Sounds、SystemScreensaver、FrameStats
 
-app/src/main/assets/  devices.json（只留小米机型修正）、cities-cn.tsv、web/index.html（手机页）
+app/src/main/assets/  devices.json（只有小米电视 4 / 4A 的修正）、cities-cn.tsv、web/index.html（手机页）
 app/src/test/         JVM 单元测试（172 项）
 tools/                install.sh、restore.sh、report.sh（只读诊断）、perf.py（帧耗时）、图标导入脚本
 ```
@@ -80,7 +80,7 @@ tools/                install.sh、restore.sh、report.sh（只读诊断）、pe
 
 控制中心的「个性化」打开 `WallpaperSheet`：壁纸、主屏幕（布局 / 第二排 / 底板 / 名称 / 时钟 / 焦点样式 / 按键声音 / 效果）、屏幕保护程序、天气（只读，城市在手机页设）、关于。每组下面一条说明跟着焦点所在行变，说明区固定两行高，焦点移动时面板不跳。
 
-- **壁纸来源**：`daily:<date>`（必应 HPImageArchive）、`daily:latest`、`grad:<key>`（14 张自绘原创图，按实际分辨率生成并抖动防色带）、`photo:<id>`（手机上传）、`video:<id>`、`source:<TvInputInfo id>`（信号源画面）、`auto`（跟随 App）。
+- **壁纸来源**：`daily:<date>`（必应 HPImageArchive）、`daily:latest`、`photo:<id>`（手机上传）、`video:<id>`、`source:<TvInputInfo id>`（信号源画面）、`auto`（跟随 App）。内置渐变壁纸已删除，剩下的空位由 `Placeholder`（一张中性深色竖渐变图）顶上；旧偏好里的 `grad:*` 在启动时归到每日精选。
 - **屏保**：桌面内屏保（空闲 5 分钟、第一排按返回、或「立即开始」），同时加 `FLAG_KEEP_SCREEN_ON` 压住厂商屏保；也可以交给系统 Dream，打不开的固件失败两次后记住，以后直接用自己的。照片屏保是 Ken Burns 推近 + 左右键切换，字幕位置每 2 分钟偏移防烧屏；视频屏保见 [SCREENSAVER_VIDEOS.md](SCREENSAVER_VIDEOS.md)。
 - **我的视频当壁纸**（`VideoWallpaper`）：静音、裁满全屏；停下时若面板不模糊首页就留暂停画面，否则换静帧（取帧顺序 PixelCopy → 进程内软解关键帧 → 封面图，存 `files/video-frame.jpg`）。壁纸影片不改显示刷新率，否则 29.97 fps 的片子会拉满 120Hz。取帧失败会记住（`copy_crashed` / `fileFramesShut`），以后不再走那条路。
 - **信号源壁纸**（`SourceWallpaper`）：只列系统自己列出的 HDMI / DP，透传 `TvView`，挂上 0.8 秒后再 tune，`WEAK_SIGNAL` 按 3/5/10/15/20/30 秒重试；不在前台或屏保出现时释放。
@@ -115,7 +115,7 @@ NanoHTTPD 监听 8790 端口，路径前缀是 8 位随机令牌（每次打开�
 
 ## 机型修正（system/DeviceProfile.kt）
 
-框架看不出来、只能按机型写的修正以数据形式放在 `assets/devices.json`：按 `ro.product.model` 匹配，第一条命中生效，`buildMajorBelow` 限定固件大版本。字段：`hidden`（不显示的硬件编号）、`labels`（改名）、`xiaomiSources` / `xiaomiFallbackSources`（小米播放器信号源编号，后者只在固件没有 `hdmiN_order` 时用）、`ignoresPictureBacklight`（有 `picture_backlight` 但不跟着变，亮度交给电视自己）。每条的 `note` 写明哪台电视、哪个 issue 验证的。
+框架看不出来、只能按机型写的修正以数据形式放在 `assets/devices.json`，现在只剩小米电视 4 / 4A 的两条（按固件 22.8 分界）：按 `ro.product.model` 匹配，第一条命中生效，`buildMajorBelow` / `buildAtLeast` 限定固件大版本。4X 与 3S 同一套编号规则、不需要单独一条，盒子没有要修的信号源。字段：`hidden`（不显示的硬件编号）、`labels`（改名）、`xiaomiSources` / `xiaomiFallbackSources`（小米播放器信号源编号，后者只在固件没有 `hdmiN_order` 时用）、`ignoresPictureBacklight`（有 `picture_backlight` 但不跟着变，亮度交给电视自己）。每条的 `note` 写明哪台电视、哪个 issue 验证的。
 
 这台电视自己的修正（`system` 偏好里的 `device_profile`）整段替换内置那一条，所以 Agent 在电视上试出来的 JSON 原样就是要加进 `devices.json` 的内容。ADB 入口：`--es device_profile '<json>'`（`default` 恢复内置）、`--ez list_sources true`、`--es open_source <id>`。诊断报告末尾的 **Device profile** 一节输出生效的 JSON 与来源（`BuiltIn` / `ThisTv` / `None`）。
 

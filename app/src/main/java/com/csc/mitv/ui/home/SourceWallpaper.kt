@@ -27,7 +27,7 @@ import kotlinx.coroutines.delay
  * (Android 14): a passthrough TvView tuned to the input.
  *
  * What a passthrough picture is shapes the rest: a hardware layer, so nothing can blur it or copy it
- * (the glass and the grid use a dark built-in picture instead, Wallpapers.SOURCE_PICTURE); silent,
+ * (the glass and the grid use a neutral dark picture instead, Placeholder); silent,
  * as a third-party app gets no audio from it; and one at a time, so the view is let go whenever
  * Home is covered: by an app (the input opened full screen among them), or by the screensaver,
  * whose film fights it for the same video path on MediaTek TVs and wins.

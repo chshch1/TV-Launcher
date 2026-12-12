@@ -38,7 +38,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-enum class WallpaperKind { Daily, Builtin, Photo, Auto, Video, Source }
+enum class WallpaperKind { Daily, Photo, Auto, Video, Source }
 
 data class Wallpaper(
     val id: String,
@@ -61,7 +61,7 @@ enum class ScreensaverMode(val key: String) {
  * Everything behind the home screen: which wallpaper is chosen, where pictures come from, and what
  * the screensaver shows. Sources:
  *
- * - Built-in: Aerial's own Mac-style pictures, drawn on the TV ([Gradients]).
+ * - Placeholder: the neutral dark picture for whatever has none (see [Placeholder]).
  * - Daily: Bing's photo of the day (cn.bing.com, reachable from China without a proxy). The last
  *   eight are kept; "daily:latest" always follows the newest.
  * - Photos: pictures uploaded from a phone through the setup page ([PhoneServer]). "photos:rotate"
@@ -87,16 +87,10 @@ object Wallpapers {
     const val VIDEOS = "videos:mine"
     const val VIDEO_PREFIX = "video:"
     const val SOURCE_PREFIX = "source:"
-    /** The picture under a TV input's, for the glass and while the input has nothing to show. */
-    private const val SOURCE_PICTURE = "hills_night"
     private const val FOLLOW = "follow"
-    private const val DEFAULT_FALLBACK = "grad:aurora"
 
     /** Let go this close to where the picture was taken: the film did not move on from it. */
     private const val SAME_SPOT_MS = 2_000L
-
-    /** The built-ins Personalize offers, one or two of each family; the rest stay for whoever chose them. */
-    val FEATURED_BUILTINS = setOf("grad:hills_dawn", "grad:hills_night", "grad:dunes_gold", "grad:sea_sunset", "grad:waves_blue", "grad:aurora")
 
     private lateinit var app: Context
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -198,8 +192,8 @@ object Wallpapers {
         app = context.applicationContext
         measure(context).let { (w, h) -> screenW = w; screenH = h }
         selectedId = (prefs.getString("selected", LATEST_DAILY) ?: LATEST_DAILY)
-            // A built-in wallpaper from before the Mac-style set: its nearest one now.
-            .let { if (it.startsWith("grad:")) "grad:" + Gradients.currentKey(it.removePrefix("grad:")) else it }
+            // Built-in wallpapers are gone: whoever had one starts from the daily picture.
+            .let { if (it.startsWith("grad:")) LATEST_DAILY else it }
         chosenScreensaver = when (val key = prefs.getString("screensaver", null)) {
             null -> firstScreensaver()
             // "wallpaper" was a fourth kind in test builds of 1.38, for what following now is.
@@ -331,11 +325,10 @@ object Wallpapers {
 
     /** Full picture at [w]×[h] without shading, for the photo screensaver. Call off the main thread. */
     fun picture(wp: Wallpaper, w: Int, h: Int): Bitmap? = when (wp.kind) {
-        WallpaperKind.Builtin -> Gradients.byKey(wp.id.removePrefix("grad:"))?.let { Gradients.render(it, w, h) }
         WallpaperKind.Daily, WallpaperKind.Photo -> fileFor(wp)?.takeIf { it.exists() }?.let { Images.decodeCover(it, w, h) }
         WallpaperKind.Auto -> null
-        WallpaperKind.Video -> videoPicture(wp.id, w, h) ?: Gradients.render(Gradients.presets.first(), w, h)
-        WallpaperKind.Source -> Gradients.byKey(SOURCE_PICTURE)?.let { Gradients.render(it, w, h) }
+        WallpaperKind.Video -> videoPicture(wp.id, w, h) ?: Placeholder.render(w, h)
+        WallpaperKind.Source -> Placeholder.render(w, h)
     }
 
     /** The frame one of [id]'s films last stopped on, else the first film's poster or opening frame. */
@@ -421,9 +414,9 @@ object Wallpapers {
         val version = pictureVersion
         val wp = (if (id == LATEST_DAILY || id == ROTATE_PHOTOS) resolve(id) else items.firstOrNull { it.id == id }) ?: return null
         val b = when (wp.kind) {
-            WallpaperKind.Auto -> Gradients.render(Gradients.autoThumb, 384, 216)
+            WallpaperKind.Auto -> Placeholder.render(384, 216)
             // Not kept while no frame of the film can be had: the next look tries again (issue #1158).
-            WallpaperKind.Video -> videoPicture(id, 384, 216) ?: return Gradients.render(Gradients.presets.first(), 384, 216)
+            WallpaperKind.Video -> videoPicture(id, 384, 216) ?: return Placeholder.render(384, 216)
             else -> picture(wp, 384, 216)
         }
         if (b != null) synchronized(thumbs) { if (version == pictureVersion) thumbs[id] = b }
@@ -440,7 +433,7 @@ object Wallpapers {
                 return@launch
             }
             rotatedOn = photoSlot()
-            val wp = resolve(id) ?: resolve(DEFAULT_FALLBACK)
+            val wp = resolve(id) ?: run { backdrop = null; frosted = null; return@launch }
             val key = wp?.let(::bakedKey)
             if (key != null && key == bakedKey && backdrop != null) return@launch
             val (bmp, frost) = withContext(Dispatchers.Default) {
@@ -756,7 +749,6 @@ object Wallpapers {
     private fun rebuildList() {
         val daily = readDailyIndex().map { Wallpaper("daily:${it.first}", WallpaperKind.Daily, it.second, it.third) }
         val zh = Locale.getDefault().language == "zh"
-        val builtins = Gradients.presets.map { Wallpaper("grad:${it.key}", WallpaperKind.Builtin, if (zh) it.nameZh else it.nameEn) }
         val photos = (photoDir.listFiles { f -> f.extension == "jpg" } ?: emptyArray())
             .sortedByDescending { it.lastModified() }
             .map { Wallpaper("photo:${it.nameWithoutExtension}", WallpaperKind.Photo, if (zh) "我的照片" else "My Photo") }
@@ -767,7 +759,7 @@ object Wallpapers {
             listOf(Wallpaper(VIDEOS, WallpaperKind.Video, if (zh) "我的视频 · 轮播" else "My Videos, In Turn")) +
                 films.map { Wallpaper(VIDEO_PREFIX + it.id, WallpaperKind.Video, it.name.substringBeforeLast('.').ifBlank { it.name }) }
         val inputs = sources.map { (id, name) -> Wallpaper(SOURCE_PREFIX + id, WallpaperKind.Source, name) }
-        items = videos + daily + builtins + photos + auto + inputs
+        items = videos + daily + photos + auto + inputs
     }
 
     // ---- daily photos ----
