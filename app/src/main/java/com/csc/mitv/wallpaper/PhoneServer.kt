@@ -36,6 +36,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 import java.security.SecureRandom
 import java.util.Collections
@@ -492,7 +493,7 @@ class PhoneServer private constructor(private val context: Context, private val 
 
     companion object {
         const val PORT = 8790
-        private const val TAG = "AerialPhone"
+        private const val TAG = "MiTVPhone"
         /** Enough for a batch of phone photos at full size. */
         private const val MAX_UPLOAD = 200L * 1024 * 1024
         private const val MAX_FORM_BODY = 64L * 1024
@@ -577,7 +578,18 @@ class PhoneServer private constructor(private val context: Context, private val 
             return (1..8).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
         }
 
-        fun lanAddress(context: Context): String? = viaConnectivity(context) ?: viaInterfaces()
+        fun lanAddress(context: Context): String? {
+            val found = listOf("ConnectivityManager" to { viaConnectivity(context) }, "interfaces" to { viaInterfaces() }, "WifiManager" to { viaWifi(context) })
+            for ((source, read) in found) {
+                val address = runCatching(read).onFailure { Log.w(TAG, "$source failed", it) }.getOrNull()
+                if (address != null) {
+                    Log.i(TAG, "lanAddress $address from $source")
+                    return address
+                }
+            }
+            Log.w(TAG, "lanAddress none: no Wi-Fi or Ethernet address the phone could reach")
+            return null
+        }
 
         /**
          * The address ConnectivityManager knows about. Under a proxy app's VPN the default network
@@ -618,6 +630,25 @@ class PhoneServer private constructor(private val context: Context, private val 
                     }?.hostAddress
                 }
         }.onFailure { Log.w(TAG, "could not read interfaces", it) }.getOrNull()
+
+        /**
+         * The address Wi-Fi itself reports, the one Android 6 always has. MiTV-MFTR0 answers
+         * neither of the paths above (2026-12-12), and WifiManager does not go through them.
+         */
+        @Suppress("DEPRECATION")
+        private fun viaWifi(context: Context): String? {
+            val wifi = context.getSystemService<android.net.wifi.WifiManager>() ?: return null
+            val raw = wifi.connectionInfo?.ipAddress ?: return null
+            if (raw == 0) return null
+            // Little endian: the low byte is the first octet.
+            val address = InetAddress.getByAddress(
+                byteArrayOf(
+                    (raw and 0xff).toByte(), ((raw shr 8) and 0xff).toByte(),
+                    ((raw shr 16) and 0xff).toByte(), ((raw shr 24) and 0xff).toByte(),
+                ),
+            )
+            return address.takeIf { it is Inet4Address && !isBenchmark(it) }?.hostAddress
+        }
 
         /** 198.18.0.0/15, the range proxy apps put their tunnel in; never a home network. */
         private fun isBenchmark(address: java.net.InetAddress): Boolean {

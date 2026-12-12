@@ -16,8 +16,8 @@ android {
         // Android 6.0: the five sets this builds for all run it, so 5.x is gone with them.
         minSdk = 23
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.1.4"
         // 32-bit ARM only: these sets are all armeabi-v7a, and the path library was the only .so.
         // The x86 and arm64 copies were 17 KB of nothing in the APK.
         ndk { abiFilters += listOf("armeabi-v7a") }
