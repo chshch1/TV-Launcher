@@ -63,8 +63,7 @@
     <string name="wp_wallpaper">Шпалери</string>
     <string name="wp_weather">Погода</string>
     <string name="wp_weather_none">Погоди ще немає. Вона завантажиться, коли телевізор підключиться до мережі.</string>
-    <string name="wp_weather_guessed">Місцезнаходження визначено за мережею. Якщо воно хибне, відскануйте код праворуч і вкажіть своє місто.</string>
-    <string name="wp_weather_chosen">Місто задано на телефоні; відскануйте код праворуч, щоб змінити його.</string>
+    <string name="wp_weather_fixed">Задано під час збирання: Цанчжоу, Хебей.</string>
     <string name="wx_clear">Ясно</string>
     <string name="wx_partly_cloudy">Мінлива хмарність</string>
     <string name="wx_cloudy">Хмарно</string>

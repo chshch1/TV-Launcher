@@ -70,8 +70,7 @@
     <string name="wp_wallpaper">壁纸</string>
     <string name="wp_weather">天气</string>
     <string name="wp_weather_none">还没有天气数据，联网后会自动获取。</string>
-    <string name="wp_weather_guessed">按网络自动定位。不对的话，用手机扫右边的二维码设置城市。</string>
-    <string name="wp_weather_chosen">城市在手机上设置，扫右边的二维码可以更改。</string>
+    <string name="wp_weather_fixed">固定为河北沧州。</string>
     <string name="wx_clear">晴</string>
     <string name="wx_partly_cloudy">多云</string>
     <string name="wx_cloudy">阴</string>

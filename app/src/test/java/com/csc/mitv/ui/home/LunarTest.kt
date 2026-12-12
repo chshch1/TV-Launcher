@@ -1,6 +1,5 @@
 package com.csc.mitv.ui.home
 
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -11,7 +10,7 @@ import org.junit.Test
  * These are a few of those days, kept so the table and its reading stay right.
  */
 class LunarTest {
-    private fun text(y: Int, m: Int, d: Int) = Lunar.text(LocalDate.of(y, m, d))
+    private fun text(y: Int, m: Int, d: Int) = Lunar.text(y, m, d)
 
     @Test fun newYear() {
         assertEquals("正月初一", text(2026, 2, 17))

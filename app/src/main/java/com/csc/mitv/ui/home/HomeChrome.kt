@@ -121,22 +121,17 @@ import com.csc.mitv.ui.components.diagLayer
 import com.csc.mitv.weather.Weather
 import com.csc.mitv.weather.WeatherKind
 import com.csc.mitv.weather.WeatherNow
-import java.text.SimpleDateFormat
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Tick on the minute and refresh immediately after waking or a system clock correction. */
 @Composable
-fun rememberNow(): State<LocalDateTime> {
+fun rememberNow(): State<WallClock> {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val now = remember { mutableStateOf(LocalDateTime.now()) }
+    val now = remember { mutableStateOf(WallClock.now()) }
     DisposableEffect(context, lifecycle) {
-        fun refresh() { now.value = LocalDateTime.now() }
+        fun refresh() { now.value = WallClock.now() }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) = refresh()
         }
@@ -181,16 +176,13 @@ fun rememberNow(): State<LocalDateTime> {
  * tvOS and the iPhone's lock screen: the screensaver's clock takes over from Home's, and the two
  * must read the same.
  */
-private val TIME_FMT_12 = DateTimeFormatter.ofPattern("h:mm")
-private val TIME_FMT_24 = DateTimeFormatter.ofPattern("H:mm")
-
 @Composable
-fun timeText(now: LocalDateTime): String {
+fun timeText(now: WallClock): String {
     val context = LocalContext.current
     val hours = AerialSettings.clockHours
-    val minuteKey = now.hour * 60 + now.minute
+    val minuteKey = now.minuteOfDay
     val twelve = remember(hours, minuteKey) { twelveHour(context, hours) }
-    return remember(minuteKey, twelve) { now.format(if (twelve) TIME_FMT_12 else TIME_FMT_24) }
+    return remember(minuteKey, twelve) { now.time(twelve) }
 }
 
 /** Whether to show 12-hour time: as chosen, or as the TV is set (24-hour where it says nothing). */
@@ -201,21 +193,18 @@ fun twelveHour(context: Context, hours: ClockHours): Boolean = when (hours) {
 }
 
 @Composable
-fun dateText(now: LocalDateTime): String {
+fun dateText(now: WallClock): String {
     val locale = Locale.getDefault()
-    val day = now.toLocalDate()
+    val day = now.date
     // zh's best pattern runs the weekday into the date ("M月d日EEEE"); a space keeps them apart.
     val pattern = remember(locale) {
         DateFormat.getBestDateTimePattern(locale, "MMMMdEEEE")
             .replace(Regex("(?<=[^\\s,，'])EEEE"), " EEEE")
             .replace(Regex("EEEE(?=[^\\s,，'])"), "EEEE ")
     }
-    // Android's SimpleDateFormat (ICU), not java.time: through desugaring, java.time gave the month
-    // its stand-alone form, "23 октябрь" in Russian where a date needs "23 октября".
-    return remember(day, locale, pattern) {
-        val millis = day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        SimpleDateFormat(pattern, locale).format(Date(millis))
-    }
+    // Android's SimpleDateFormat (ICU), as before: java.time, when it was here through desugaring,
+    // gave the month its stand-alone form, "23 октябрь" in Russian where a date needs "23 октября".
+    return remember(day, locale, pattern) { now.format(pattern, locale) }
 }
 
 /**
@@ -662,7 +651,7 @@ private fun darkened(src: ImageBitmap, alpha: Float): ImageBitmap {
  */
 @Composable
 fun ShelfClock(
-    now: LocalDateTime,
+    now: WallClock,
     modifier: Modifier = Modifier,
     alignEnd: Boolean = false,
     /** How far the time has moved to the screensaver's place ([toSaverClock]); the date and weather go. */
@@ -696,7 +685,7 @@ fun ShelfClock(
     }
     Column(modifier, horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
         // On a TV set to Chinese, the Chinese calendar's date follows, as on the iPhone's lock screen.
-        val lunar = if (Locale.getDefault().language == "zh") Lunar.text(now.toLocalDate()) else null
+        val lunar = if (Locale.getDefault().language == "zh") Lunar.text(now.year, now.month, now.day) else null
         BasicText(
             buildAnnotatedString {
                 append(dateText(now))
@@ -717,7 +706,7 @@ fun ShelfClock(
                 .then(if (softDigits) Modifier.softwareText({ timeLayout }, toSaver) else Modifier),
             onTextLayout = { timeLayout = it },
         )
-        val atMs = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val atMs = now.epochMillis
         Weather.shown(atMs)?.takeIf { AerialSettings.showWeather }?.let { w ->
             val place = Weather.place?.takeIf { it.length <= 12 }
             val range = if (w.high != null && w.low != null) stringResource(R.string.weather_high_low, w.high, w.low) else null
@@ -743,7 +732,7 @@ fun ShelfClock(
  * Dropped at once on waking, the time jumped up to 24 dp in the first frame of its way back.
  */
 @Composable
-private fun heldDrift(saving: Boolean, now: LocalDateTime): () -> DpOffset {
+private fun heldDrift(saving: Boolean, now: WallClock): () -> DpOffset {
     val held = remember { mutableStateOf(DpOffset.Zero) }
     val live = if (saving) saverDrift(now) else null
     return remember(saving, live) {
@@ -845,7 +834,7 @@ private fun conditionName(kind: WeatherKind): Int = when (kind) {
  * No date: tried for issue #104, the owner found the line too busy (2026-11-08).
  */
 @Composable
-fun CornerClock(now: LocalDateTime, modifier: Modifier = Modifier, toSaver: () -> Float = { 0f }, saving: Boolean = false) {
+fun CornerClock(now: WallClock, modifier: Modifier = Modifier, toSaver: () -> Float = { 0f }, saving: Boolean = false) {
     val drift = heldDrift(saving, now)
     val dim = Color.White.copy(alpha = 0.92f)
     val shadow = Shadow(Color.Black.copy(alpha = 0.5f), blurRadius = 8f)
@@ -859,7 +848,7 @@ fun CornerClock(now: LocalDateTime, modifier: Modifier = Modifier, toSaver: () -
             timeText(now), style = Type.SmallClock.copy(fontSize = Type.Title.fontSize, color = dim, shadow = shadow),
             modifier = Modifier.toSaverClock(toSaver, Type.Title.fontSize, Type.Title.fontSize.value.dp * CAP_TOP, drift),
         )
-        val atMs = now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val atMs = now.epochMillis
         Weather.shown(atMs)?.takeIf { AerialSettings.showWeather }?.let { w ->
             GlyphIcon(glyphFor(w), dim, 18.dp, aside.padding(start = 16.dp, end = 6.dp))
             val place = Weather.place?.takeIf { it.length <= 12 }
@@ -897,7 +886,7 @@ fun VpnBadge(color: Color, modifier: Modifier = Modifier, fontSize: TextUnit = 1
  */
 @Composable
 fun StatusPill(
-    now: LocalDateTime,
+    now: WallClock,
     network: NetworkStatus,
     showTime: Boolean,
     enabled: Boolean,

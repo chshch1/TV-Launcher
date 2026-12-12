@@ -19,8 +19,8 @@ android {
         // Android 5.0. Compose 1.10 and later need 6.0, so the Compose BOM below stays on 1.9.
         minSdk = 21
         targetSdk = 34
-        versionCode = 193
-        versionName = "0.1.2"
+        versionCode = 194
+        versionName = "0.1.3"
         // `./gradlew -Pdiag ...`: a build for one reporter's TV whose logcat shows no app lines;
         // see system/DiagLog.kt.
         val diag = project.hasProperty("diag")
@@ -61,8 +61,8 @@ android {
     }
 
     compileOptions {
-        // java.time and friends on Android 5.x to 7.x.
-        isCoreLibraryDesugaringEnabled = true
+        // No core library desugaring: its desugared copy of java.time was 12,490 classes, a third
+        // of the dex. The clock and the lunar table read Calendar and day arithmetic instead.
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -85,7 +85,6 @@ kotlin {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.17")
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     // Compose 1.9.5, the last release that runs on Android 5.0 (1.10 raised minSdk to 23).
     val composeBom = platform("androidx.compose:compose-bom:2025.11.01")
     testImplementation(composeBom)

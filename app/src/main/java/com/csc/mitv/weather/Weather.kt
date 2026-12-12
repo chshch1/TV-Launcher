@@ -18,8 +18,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
-import java.util.Locale
 import java.io.IOException
 import java.net.SocketTimeoutException
 import javax.net.ssl.SSLException
@@ -35,10 +33,11 @@ data class WeatherNow(
 )
 
 /**
- * The weather beside the home clock, from Open-Meteo: no key, reachable from China. The place is
- * the one the owner names on the phone page, or else a guess from the network's public address.
- * The guess is often wrong behind a proxy (a whole home behind one shows another country), which
- * is why the phone page shows it and lets the owner correct it.
+ * The weather beside the home clock, from Open-Meteo: no key, reachable from China.
+ *
+ * This build is for one household, so the place is fixed: Cangzhou, Hebei. Nothing is guessed from
+ * the network's public address (a guess behind a proxy puts the whole home in another province) and
+ * nothing is set from the phone page, which is why the city list and its geocoding are gone.
  *
  * Fetched when Home comes to the front, at most once an hour, and on the same terms while Home stays
  * in front ([whileShown]); nothing runs while Aerial is in the back. Compose state, written on the
@@ -53,7 +52,6 @@ object Weather {
      * a line that blocks Open-Meteo's address for a while, then lets it through).
      */
     private const val RETRY_MS = 3 * 60 * 1000L
-    private const val RELOCATE_MS = 24 * 60 * 60 * 1000L
     /** A reading older than this is shown with its age ([hoursOld]). */
     private const val STALE_MS = 3 * 60 * 60 * 1000L
     /** A reading older than this is not shown at all. */
@@ -61,13 +59,15 @@ object Weather {
     /** Stands for "no high or low" in the prefs. */
     private const val NONE = Int.MIN_VALUE
 
+    /** Cangzhou, Hebei: the one place this build's weather is for. */
+    private const val CITY = "沧州"
+    private const val LAT = 38.3112f
+    private const val LON = 116.8533f
+
     var now by mutableStateOf<WeatherNow?>(null); private set
 
-    /** Where the weather is for, as a name to show; null until known. */
-    var place by mutableStateOf<String?>(null); private set
-
-    /** True when the owner named the place; false while it is guessed from the network. */
-    var chosen by mutableStateOf(false); private set
+    /** Where the weather is for, as a name to show: always [CITY] here. */
+    var place by mutableStateOf<String?>(CITY); private set
 
     private lateinit var prefs: SharedPreferences
     private lateinit var app: Context
@@ -82,8 +82,6 @@ object Weather {
         started = true
         app = context.applicationContext
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        place = prefs.getString("place", null)
-        chosen = prefs.getBoolean("chosen", false)
         val readAt = prefs.getLong("fetched_at", 0)
         if (System.currentTimeMillis() - readAt < SHOWN_MS) {
             val kind = runCatching { WeatherKind.valueOf(prefs.getString("kind", null) ?: "") }.getOrNull()
@@ -160,7 +158,7 @@ object Weather {
     fun diagnostics(): String {
         if (!started) return "not started in this process"
         fun ago(at: Long) = if (at == 0L) "never" else "${(System.currentTimeMillis() - at) / 60_000} min ago"
-        return "shown=${shown(System.currentTimeMillis()) != null} chosen=$chosen located=${!prefs.getFloat("lat", Float.NaN).isNaN()}; " +
+        return "shown=${shown(System.currentTimeMillis()) != null} place=$place; " +
             "read ${ago(prefs.getLong("fetched_at", 0))}; attempt ${ago(lastAttempt)}, result=$lastResult, " +
             "inFlight=${job?.isActive == true}"
     }
@@ -175,7 +173,6 @@ object Weather {
             val reading = withContext(Dispatchers.IO) {
                 runCatching { fetch() }.onFailure { Log.w(TAG, "weather unavailable", it); why = reasonOf(it) }.getOrNull()
             }
-            prefs.getString("place", null)?.let { place = it }
             failed = reading == null
             failures = if (reading == null) failures + 1 else 0
             lastResult = if (reading != null) "success" else "failed ($why)"
@@ -206,34 +203,7 @@ object Weather {
 
     /** Off the main thread. */
     private fun fetch(): WeatherNow {
-        var lat = prefs.getFloat("lat", Float.NaN)
-        var lon = prefs.getFloat("lon", Float.NaN)
-        val guessedLongAgo = System.currentTimeMillis() - prefs.getLong("located_at", 0) > RELOCATE_MS
-        if (prefs.getBoolean("chosen", false) && !lat.isNaN() && !prefs.getBoolean("checked_against_cities", false)) {
-            correctChosenPlace(lat, lon)?.let { lat = it.lat.toFloat(); lon = it.lon.toFloat() }
-        }
-        if (!prefs.getBoolean("chosen", false) && (lat.isNaN() || guessedLongAgo)) {
-            val guess = locate()
-            if (guess != null) {
-                lat = guess.lat
-                lon = guess.lon
-                val city = guess.city
-                // The services name the city in English ("Foshan"); in China, say it as the owner would.
-                // A name the table spells otherwise, or a district's, stayed in pinyin among Chinese
-                // text (Hisense 43E3G, issue #1195): then the main listed place at that point names it.
-                val zh = city?.takeIf { guess.cn && Locale.getDefault().language == "zh" }
-                    ?.let {
-                        (Cities.near(app, it, lat.toDouble(), lon.toDouble(), km = 80.0, ascii = true)
-                            ?: Cities.mainNear(app, lat.toDouble(), lon.toDouble(), km = 20.0))?.name
-                    }
-                prefs.edit {
-                    putFloat("lat", lat); putFloat("lon", lon)
-                    putString("place", zh ?: city)
-                    putLong("located_at", System.currentTimeMillis())
-                }
-            }
-        }
-        val json = JSONObject(get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"))
+        val json = JSONObject(get("https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"))
         val current = json.getJSONObject("current")
         val daily = json.optJSONObject("daily")
         fun today(key: String) = daily?.optJSONArray(key)?.optDouble(0)?.takeIf { !it.isNaN() }?.roundToInt()
@@ -244,104 +214,6 @@ object Weather {
             high = today("temperature_2m_max"),
             low = today("temperature_2m_min"),
         )
-    }
-
-    /**
-     * Where the connection is: ipwho.is first, ipinfo.io after it. ipinfo.io puts China Mobile's
-     * pooled addresses in the wrong province (a Foshan, Guangdong line came out as Jiaxing,
-     * Zhejiang), where ipwho.is names the city; both are keyless and answer over HTTPS.
-     */
-    private class Guess(val lat: Float, val lon: Float, val city: String?, val cn: Boolean)
-
-    private fun locate(): Guess? {
-        // Over IPv6 the databases place China Mobile's prefixes in another city of the province
-        // (a Foshan line came out as Jiangmen), so the IPv4 address is asked for and looked up.
-        val v4 = runCatching { get("https://ipv4.icanhazip.com").trim() }.getOrNull()
-            ?.takeIf { Regex("""^\d{1,3}(\.\d{1,3}){3}$""").matches(it) }
-        runCatching {
-            val ip = JSONObject(get(if (v4 != null) "https://ipwho.is/$v4" else "https://ipwho.is/"))
-            if (ip.optBoolean("success", true)) {
-                return Guess(
-                    ip.getDouble("latitude").toFloat(),
-                    ip.getDouble("longitude").toFloat(),
-                    ip.optString("city").ifBlank { null },
-                    ip.optString("country_code").equals("CN", ignoreCase = true),
-                )
-            }
-        }.onFailure { Log.w(TAG, "ipwho.is", it) }
-        runCatching {
-            // ipinfo.io: no key, and its "loc" is "lat,lon".
-            val ip = JSONObject(get("https://ipinfo.io/json"))
-            val loc = ip.getString("loc").split(',')
-            return Guess(
-                loc[0].toFloat(),
-                loc[1].toFloat(),
-                ip.optString("city").ifBlank { null },
-                ip.optString("country") == "CN",
-            )
-        }.onFailure { Log.w(TAG, "ipinfo.io", it) }
-        return null
-    }
-
-    /**
-     * A place chosen before 1.29 came from Open-Meteo's geocoder, which took 安庆 for a village in
-     * Jiangsu. If a listed city of that name is not where the chosen point is, the city is meant.
-     * Checked once.
-     */
-    private fun correctChosenPlace(lat: Float, lon: Float): Cities.City? {
-        val name = prefs.getString("place", null)
-        val city = name?.let { runCatching { Cities.find(app, it) }.getOrNull() }
-            ?.takeIf { Cities.near(app, it.name, lat.toDouble(), lon.toDouble(), km = 30.0) == null }
-        prefs.edit {
-            putBoolean("checked_against_cities", true)
-            if (city != null) {
-                Log.i(TAG, "chosen place $name moved to the city of that name")
-                putFloat("lat", city.lat.toFloat()); putFloat("lon", city.lon.toFloat())
-            }
-        }
-        return city
-    }
-
-    /**
-     * Names the place (from the phone page) and fetches its weather at once. Chinese names are
-     * looked up in Aerial's own list first, others (pinyin, places abroad) in Open-Meteo's geocoder.
-     * False when there is no such place.
-     */
-    suspend fun choose(name: String): Boolean {
-        val hit = withContext(Dispatchers.IO) {
-            runCatching { Cities.find(app, name) }.onFailure { Log.w(TAG, "could not read the city list", it) }.getOrNull()
-                ?.let { Triple(it.lat, it.lon, it.name) }
-                ?: runCatching {
-                    val q = URLEncoder.encode(name.trim(), "UTF-8")
-                    val results = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=$q&count=10&language=zh&format=json"))
-                        .optJSONArray("results")
-                    val all = (0 until (results?.length() ?: 0)).map { results!!.getJSONObject(it) }
-                    // The most populous of the name, a seat before a village where neither says: GeoNames
-                    // codes some cities as plain places, so "jinzhou" took 晋州, a county seat in Hebei
-                    // (PPLA3, no population), over 锦州 in Liaoning (PPL, 1.5 million; issue #1367).
-                    fun seat(it: JSONObject) = it.optString("feature_code").let { c -> c.startsWith("PPLA") || c == "PPLC" }
-                    val best = all.maxWithOrNull(compareBy<JSONObject>({ it.optLong("population") }, { seat(it) }, { -all.indexOf(it) }))
-                    best?.let { Triple(it.getDouble("latitude"), it.getDouble("longitude"), it.optString("name").ifBlank { name.trim() }) }
-                }.onFailure { Log.w(TAG, "could not look up $name", it) }.getOrNull()
-        } ?: return false
-        prefs.edit {
-            putFloat("lat", hit.first.toFloat())
-            putFloat("lon", hit.second.toFloat())
-            putString("place", hit.third)
-            putBoolean("chosen", true)
-            putBoolean("checked_against_cities", true)
-        }
-        chosen = true
-        place = prefs.getString("place", null)
-        refresh()
-        return true
-    }
-
-    /** Back to guessing the place from the network. */
-    fun useNetworkLocation() {
-        prefs.edit { putBoolean("chosen", false); remove("lat"); remove("lon"); remove("located_at") }
-        chosen = false
-        refresh()
     }
 
     /** WMO weather interpretation codes, as Open-Meteo reports them. */

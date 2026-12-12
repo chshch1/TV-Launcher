@@ -290,7 +290,7 @@ object Wallpapers {
      */
     private fun photoSlot(): Long {
         val minutes = AerialSettings.photoMinutes
-        if (minutes >= AerialSettings.DAY_MINUTES) return java.time.LocalDate.now().toEpochDay()
+        if (minutes >= AerialSettings.DAY_MINUTES) return com.csc.mitv.ui.home.CivilDate.now().epochDay
         val now = System.currentTimeMillis()
         return (now + java.util.TimeZone.getDefault().getOffset(now)) / 60_000L / minutes
     }

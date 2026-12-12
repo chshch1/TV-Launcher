@@ -127,7 +127,7 @@ object AerialSettings {
     var peekNextRow by mutableStateOf(false); private set
 
     /** Interface sounds (system/Sounds), as tvOS plays them on every press. */
-    var uiSounds by mutableStateOf(UiSounds.Aerial); private set
+    var uiSounds by mutableStateOf(UiSounds.Tv); private set
 
     const val DAY_MINUTES = 1440
     /** The choices for [photoMinutes]: a day, an hour, 15, 5 and 1 minutes. */
@@ -236,7 +236,7 @@ object AerialSettings {
         // Before 1.28 this was on or off; on meant whichever sounds Aerial played.
         uiSounds = UiSounds.of(prefs.getString("ui_sounds_kind", null)) ?: when {
             !prefs.getBoolean("ui_sounds", true) -> UiSounds.Off
-            else -> UiSounds.Aerial
+            else -> UiSounds.Tv
         }
         backStartsScreensaver = prefs.getBoolean("back_starts_screensaver", false)
         screensaverMinutes = prefs.getInt("screensaver_minutes", DEFAULT_SCREENSAVER_MINUTES)

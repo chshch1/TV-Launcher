@@ -76,7 +76,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.withContext
-import java.time.LocalDateTime
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -99,7 +98,7 @@ import kotlin.random.Random
  * clock becomes the screensaver's).
  */
 @Composable
-fun Screensaver(visible: Boolean, apps: List<AppEntry>, now: LocalDateTime, skips: ScreensaverSkips, carry: SaverCarry? = null) {
+fun Screensaver(visible: Boolean, apps: List<AppEntry>, now: WallClock, skips: ScreensaverSkips, carry: SaverCarry? = null) {
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(1200, easing = Motion.EaseOut)),
@@ -191,7 +190,7 @@ private fun labelShade(): ImageBitmap {
 @Composable
 private fun Labels(
     caption: String?,
-    now: LocalDateTime,
+    now: WallClock,
     showTime: Boolean = true,
     /** A shade under the labels: over photos. */
     shade: Boolean = true,
@@ -312,8 +311,8 @@ fun saverCarriesWallpaper(context: android.content.Context): Boolean =
  * issue #416). Too little to read as movement; the clock screensaver moves its clock by itself.
  */
 @Composable
-internal fun saverDrift(now: LocalDateTime): () -> DpOffset {
-    val slot = now.toLocalDate().toEpochDay() * 720 + (now.hour * 60 + now.minute) / 2
+internal fun saverDrift(now: WallClock): () -> DpOffset {
+    val slot = now.date.epochDay * 720 + now.minuteOfDay / 2
     val rnd = remember(slot) { Random(slot) }
     val target = remember(slot) { DpOffset(SaverDriftX * (rnd.nextFloat() * 2 - 1), SaverDriftY * (rnd.nextFloat() * 2 - 1)) }
     val x = animateDpAsState(target.x, tween(6000, easing = Motion.EaseInOut), label = "drift-x")
@@ -331,7 +330,7 @@ internal val SaverClockSide = 56.dp
 
 @Composable
 private fun PhotoSaver(
-    now: LocalDateTime,
+    now: WallClock,
     steps: SharedFlow<Int>,
     /** The wallpaper's picture, shown first. */
     first: com.csc.mitv.wallpaper.Wallpaper? = null,
@@ -400,8 +399,8 @@ private fun PhotoSaver(
 
 /** A large clock that moves once a minute over the wallpaper or the apps' light. */
 @Composable
-private fun ClockSaver(apps: List<AppEntry>, now: LocalDateTime) {
-    val minute = now.withSecond(0).withNano(0)
+private fun ClockSaver(apps: List<AppEntry>, now: WallClock) {
+    val minute = now.epochMillis / 60_000L
     val scene = remember(minute, apps.size, Wallpapers.backdrop) {
         val rnd = Random(minute.hashCode())
         Scene(

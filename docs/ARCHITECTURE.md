@@ -24,12 +24,12 @@ app/src/main/java/com/csc/mitv/
 │                            ScreensaverVideos、VideoFrames、PhoneServer（NanoHTTPD + 二维码）
 ├── settings/AerialSettings.kt  偏好（SharedPreferences "settings"）
 ├── update/                  检查、下载、安装、更新说明、自编译
-├── weather/                 Weather（Open-Meteo）、Cities（assets/cities-cn.tsv）
+├── weather/                 Weather（Open-Meteo，地点固定沧州）
 └── system/                  SystemState、Brightness、DeviceProfile、MitvPanel、DiagLog、
                              Diagnostics、HomeReopen、BootOpen、CecSwitch、OutputDevice、
                              DeviceClass、SettingsLaunch、Sounds、SystemScreensaver、FrameStats
 
-app/src/main/assets/  devices.json（只有小米电视 4 / 4A 的修正）、cities-cn.tsv、web/index.html（手机页）
+app/src/main/assets/  devices.json（只有小米电视 4 / 4A 的修正）、web/index.html（手机页，中英双语）
 app/src/test/         JVM 单元测试（172 项）
 tools/                install.sh、restore.sh、report.sh（只读诊断）、perf.py（帧耗时）、图标导入脚本
 ```
@@ -84,7 +84,7 @@ tools/                install.sh、restore.sh、report.sh（只读诊断）、pe
 - **屏保**：桌面内屏保（默认「从不」自动开始，第一排按返回也不进；要靠「立即开始」），同时加 `FLAG_KEEP_SCREEN_ON` 压住厂商屏保；也可以交给系统 Dream，打不开的固件失败两次后记住，以后直接用自己的。照片屏保是 Ken Burns 推近 + 左右键切换，字幕位置每 2 分钟偏移防烧屏；视频屏保见 [SCREENSAVER_VIDEOS.md](SCREENSAVER_VIDEOS.md)。
 - **我的视频当壁纸**（`VideoWallpaper`）：静音、裁满全屏；停下时若面板不模糊首页就留暂停画面，否则换静帧（取帧顺序 PixelCopy → 进程内软解关键帧 → 封面图，存 `files/video-frame.jpg`）。壁纸影片不改显示刷新率，否则 29.97 fps 的片子会拉满 120Hz。取帧失败会记住（`copy_crashed` / `fileFramesShut`），以后不再走那条路。
 - **信号源壁纸**（`SourceWallpaper`）：只列系统自己列出的 HDMI / DP，透传 `TvView`，挂上 0.8 秒后再 tune，`WEAK_SIGNAL` 按 3/5/10/15/20/30 秒重试；不在前台或屏保出现时释放。
-- **天气**：Open-Meteo 不需要 Key。城市优先手机页设置的，没设置就按 IP（ipinfo.io）定位，每天最多一次；回主页刷新，最多每小时一次，缓存 3 小时。老系统不信任 Let's Encrypt 根证书，HTTPS 失败改用 HTTP（`network_security_config.xml` 只对这几个域名放行明文）。
+- **天气**：Open-Meteo 不需要 Key。地点写死在 `Weather.kt`（沧州 38.3112/116.8533），不从手机页设置、也不按 IP 猜；回主页刷新，最多每小时一次，缓存 3 小时。老系统不信任 Let's Encrypt 根证书，HTTPS 失败改用 HTTP（`network_security_config.xml` 只对这几个域名放行明文）。
 - **按键声音**（`Sounds.kt`）：播系统自带按键音，焦点移动 / 确认 / 返回各对应 FX，到头播 `FX_KEYPRESS_INVALID`；只有 250ms 内按过方向键才响，程序给的焦点不出声。
 
 ## 手机配置（PhoneServer）

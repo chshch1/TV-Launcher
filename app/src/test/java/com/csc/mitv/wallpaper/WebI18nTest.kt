@@ -10,11 +10,12 @@ class WebI18nTest {
     @Test
     fun allLanguagesMatchKeysAndPlaceholders() {
         val html = File("src/main/assets/web/index.html").readText()
-        val keys = parseStringArray(html, "const KEYS = [")
+        val keys = parseStringArray(html, Regex("""const KEYS\s*=\s*\["""))
         assertTrue("Expected KEYS array in web/index.html", keys.size > 100)
 
-        val langs = listOf("zh", "en", "ru", "uk", "kk")
-        val tables = langs.associateWith { lang -> parseStringArray(html, " \"$lang\": [") }
+        // The phone page speaks the two languages this build ships: Chinese and English.
+        val langs = listOf("zh", "en")
+        val tables = langs.associateWith { lang -> parseStringArray(html, Regex(""""?$lang"?\s*:\s*\[""")) }
 
         for (lang in langs) {
             assertEquals("TEXTS.$lang length must match KEYS length", keys.size, tables.getValue(lang).size)
@@ -39,10 +40,11 @@ class WebI18nTest {
         assertEquals("Every t('...') call in index.html must exist in KEYS", emptySet<String>(), missing)
     }
 
-    private fun parseStringArray(source: String, marker: String): List<String> {
-        val start = source.indexOf(marker)
-        require(start >= 0) { "Marker not found: $marker" }
-        var i = start + marker.length
+    /** The array after [marker]'s opening bracket; the page is minified, so the marker is a regex. */
+    private fun parseStringArray(source: String, marker: Regex): List<String> {
+        val found = marker.find(source)
+        require(found != null) { "Marker not found: ${marker.pattern}" }
+        var i = found.range.last + 1
         val out = mutableListOf<String>()
         while (i < source.length) {
             when (val ch = source[i]) {

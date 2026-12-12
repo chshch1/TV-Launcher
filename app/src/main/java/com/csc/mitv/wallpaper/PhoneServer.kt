@@ -190,15 +190,6 @@ class PhoneServer private constructor(private val context: Context, private val 
                     if (installed(pkg)) { CustomIcons.clear(pkg); onMain { CustomIcons.changed() } }
                     json(state())
                 }
-                session.method == Method.POST && path == "/api/weather/city" -> {
-                    val name = form(session)["name"].orEmpty()
-                    val found = name.isNotBlank() && runBlocking(Dispatchers.Main) { Weather.choose(name) }
-                    json(state().put("found", found))
-                }
-                session.method == Method.POST && path == "/api/weather/auto" -> {
-                    onMain { Weather.useNetworkLocation() }
-                    json(state())
-                }
                 else -> text(Response.Status.NOT_FOUND, "Not found")
             }
         }.getOrElse {
@@ -278,7 +269,6 @@ class PhoneServer private constructor(private val context: Context, private val 
             })
             .put("weather", JSONObject().apply {
                 put("place", Weather.place ?: "")
-                put("chosen", Weather.chosen)
                 Weather.now?.let { put("celsius", it.celsius); put("kind", it.kind.name.lowercase()); put("day", it.day) }
             })
     }

@@ -106,6 +106,7 @@ import com.csc.mitv.ui.components.consumeTaps
 import com.csc.mitv.ui.components.dismissOnTap
 import com.csc.mitv.ui.components.liquidGlass
 import com.csc.mitv.ui.home.MenuRow
+import com.csc.mitv.ui.home.WallClock
 import com.csc.mitv.ui.home.VpnBadge
 import com.csc.mitv.ui.home.dateText
 import com.csc.mitv.ui.home.timeText
@@ -118,7 +119,6 @@ import com.csc.mitv.update.ReleaseNotes
 import com.csc.mitv.update.SelfCompile
 import com.csc.mitv.update.Updates
 import com.csc.mitv.wallpaper.PhoneServer
-import java.time.LocalDateTime
 
 /** Where the update and setup QR codes send the phone: this build's own releases. */
 private const val UPDATES_PAGE = "https://github.com/chshch1/TV-Launcher/releases/latest"
@@ -132,7 +132,7 @@ fun ControlCenter(
     visible: Boolean,
     page: CcPage,
     vm: HomeViewModel,
-    now: LocalDateTime,
+    now: WallClock,
     onOpen: (android.content.Intent) -> Unit,
     onClose: () -> Unit,
     /** Draw the closed panel once, nearly transparent, so that its first opening is not its first draw (HomeScreen). */
@@ -223,7 +223,7 @@ fun ControlCenter(
 @Composable
 private fun MainPage(
     vm: HomeViewModel,
-    now: LocalDateTime,
+    now: WallClock,
     takeFocus: Boolean,
     focus: ControlCenterFocus = ControlCenterFocus.Default,
     /** The row polls the picture service, so only the copy that is on screen may do it. */

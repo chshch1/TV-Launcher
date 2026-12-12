@@ -63,8 +63,7 @@
     <string name="wp_wallpaper">Түсқағаз</string>
     <string name="wp_weather">Ауа райы</string>
     <string name="wp_weather_none">Ауа райы әлі жоқ. Теледидар желіге қосылғанда жүктеледі.</string>
-    <string name="wp_weather_guessed">Орналасқан жер желі бойынша анықталды. Қате болса, оң жақтағы кодты сканерлеп, қалаңызды көрсетіңіз.</string>
-    <string name="wp_weather_chosen">Қала телефонда орнатылған; өзгерту үшін оң жақтағы кодты сканерлеңіз.</string>
+    <string name="wp_weather_fixed">Құрастыру кезінде орнатылған: Цанчжоу, Хэбэй.</string>
     <string name="wx_clear">Ашық</string>
     <string name="wx_partly_cloudy">Ауыспалы бұлтты</string>
     <string name="wx_cloudy">Бұлтты</string>

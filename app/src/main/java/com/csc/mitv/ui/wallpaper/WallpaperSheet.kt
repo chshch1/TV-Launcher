@@ -374,7 +374,7 @@ fun WallpaperSheet(
 
                 Spacer(Modifier.height(22.dp))
                 SectionTitle(R.string.wp_weather)
-                Group(stringResource(if (Weather.chosen) R.string.wp_weather_chosen else R.string.wp_weather_guessed)) { note ->
+                Group(stringResource(R.string.wp_weather_fixed)) { note ->
                     SettingRow(R.string.wp_weather_city, null, note, first = true) { WeatherValue() }
                 }
 
@@ -673,7 +673,7 @@ private fun <T> Choices(
     }
 }
 
-/** Where the weather is for and what it is now. The city is set on the phone page. */
+/** Where the weather is for and what it is now: Cangzhou, fixed at build time. */
 @Composable
 private fun WeatherValue() {
     val w = Weather.now

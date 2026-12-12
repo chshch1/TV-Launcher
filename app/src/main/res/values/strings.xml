@@ -71,8 +71,7 @@
     <string name="wp_wallpaper">Wallpaper</string>
     <string name="wp_weather">Weather</string>
     <string name="wp_weather_none">No weather yet. It loads once the TV is online.</string>
-    <string name="wp_weather_guessed">Located from the network. If that is wrong, scan the code on the right to set your city.</string>
-    <string name="wp_weather_chosen">The city is set on your phone; scan the code on the right to change it.</string>
+    <string name="wp_weather_fixed">Fixed at build time: Cangzhou, Hebei.</string>
     <string name="wx_clear">Clear</string>
     <string name="wx_partly_cloudy">Partly Cloudy</string>
     <string name="wx_cloudy">Cloudy</string>

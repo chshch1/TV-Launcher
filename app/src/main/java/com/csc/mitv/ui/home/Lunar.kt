@@ -1,7 +1,5 @@
 package com.csc.mitv.ui.home
 
-import java.time.LocalDate
-
 /**
  * The Chinese calendar's date, for the large clock when the TV speaks Chinese: "九月初五", as the
  * iPhone's lock screen shows it beside the date. A table rather than android.icu's ChineseCalendar,
@@ -43,27 +41,28 @@ object Lunar {
     private val TENS = arrayOf("初", "十", "廿", "三")
     private val UNITS = arrayOf("一", "二", "三", "四", "五", "六", "七", "八", "九", "十")
 
-    /** [date] in the Chinese calendar, as "九月初五" or "闰六月十二"; null outside 1901-2100. */
-    fun text(date: LocalDate): String? {
-        val (month, day, leap) = of(date) ?: return null
-        val days = when (day) {
+    /** [year]-[month]-[day] in the Chinese calendar, as "九月初五" or "闰六月十二"; null outside 1901-2100. */
+    fun text(year: Int, month: Int, day: Int): String? {
+        val (lunarMonth, lunarDay, leap) = of(year, month, day) ?: return null
+        val days = when (lunarDay) {
             10 -> "初十"
             20 -> "二十"
             30 -> "三十"
-            else -> TENS[day / 10] + UNITS[day % 10 - 1]
+            else -> TENS[lunarDay / 10] + UNITS[lunarDay % 10 - 1]
         }
-        return (if (leap) "闰" else "") + MONTHS[month - 1] + "月" + days
+        return (if (leap) "闰" else "") + MONTHS[lunarMonth - 1] + "月" + days
     }
 
     /** The month (1-12), day and whether the month is a leap one; null outside the table. */
-    fun of(date: LocalDate): Triple<Int, Int, Boolean>? {
-        var i = date.year - FIRST_YEAR
+    fun of(year: Int, month: Int, day: Int): Triple<Int, Int, Boolean>? {
+        val date = CivilDate(year, month, day)
+        var i = year - FIRST_YEAR
         if (i >= YEARS.size) return null
         // Before this year's new year, the date is still in the year that began last January or February.
-        if (i >= 0 && date.isBefore(newYear(i))) i--
+        if (i >= 0 && date < newYear(i)) i--
         if (i < 0) return null
         val info = YEARS[i]
-        var left = (date.toEpochDay() - newYear(i).toEpochDay()).toInt()
+        var left = (date.epochDay - newYear(i).epochDay).toInt()
         val leapAfter = info and 0xf
         val count = if (leapAfter == 0) 12 else 13
         for (k in 0 until count) {
@@ -77,8 +76,8 @@ object Lunar {
         return null
     }
 
-    private fun newYear(i: Int): LocalDate {
+    private fun newYear(i: Int): CivilDate {
         val info = YEARS[i]
-        return LocalDate.of(FIRST_YEAR + i, (info shr 22 and 0x3) + 1, info shr 17 and 0x1f)
+        return CivilDate(FIRST_YEAR + i, (info shr 22 and 0x3) + 1, info shr 17 and 0x1f)
     }
 }
