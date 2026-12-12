@@ -6,28 +6,26 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import android.provider.Settings
 import com.csc.mitv.apps.IconLibrary
 import com.csc.mitv.system.DeviceClass
 
 /**
  * How the focused app shows itself, named after tvOS's Accessibility > Increase Contrast > Focus Style.
  *
- * tvOS's standard focus relies on the Siri Remote's touch surface: the icon tilts with the thumb, and
- * that motion is what the eye follows. With the D-pad remotes these TVs ship with, the icon only
- * grows, and owners lost track of it. High Contrast adds a white frame and is the default here.
+ * [Standard] is the default: the icon grows and lifts. [HighContrast] also draws a white frame
+ * around it, which helps on a busy wallpaper or when watched from far away.
  */
 enum class FocusStyle(val key: String) {
     Standard("standard"), HighContrast("high_contrast");
 
     companion object {
-        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: HighContrast
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: Standard
     }
 }
 
 /**
- * Where interface sounds come from. The TV's own are silent wherever its key sound setting is off,
- * which many TVs ship with (Sony, issue #160; #169), so that is not the default there.
+ * Where interface sounds come from: the TV's own key sounds ([Tv]), Aerial's own clicks ([Aerial]),
+ * or none. [Aerial] is the default: the TV's are silent wherever its key sound setting is off.
  */
 enum class UiSounds(val key: String) {
     Tv("tv"), Aerial("aerial"), Off("off");
@@ -53,15 +51,14 @@ enum class Effects(val key: String) {
 }
 
 /**
- * 24- or 12-hour time. System follows the TV's own setting, and 24 hours where the TV has none: an
- * unset setting means the locale's habit, and zh_CN's is 12-hour, which TV clocks here never show
- * (TCL 65S515D, issue #15).
+ * 24- or 12-hour time, 24 hours by default. System follows the TV's own setting; where it has none,
+ * the locale's habit applies, and zh_CN's is 12-hour, which a TV clock here never shows (#15).
  */
 enum class ClockHours(val key: String) {
     System("system"), H24("24"), H12("12");
 
     companion object {
-        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: System
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: H24
     }
 }
 
@@ -71,7 +68,7 @@ object AerialSettings {
     private var started = false
     private lateinit var app: Context
 
-    private var chosenFocusStyle by mutableStateOf(FocusStyle.HighContrast)
+    private var chosenFocusStyle by mutableStateOf(FocusStyle.Standard)
 
     /** The style chosen. */
     val focusStyle: FocusStyle get() = chosenFocusStyle
@@ -127,10 +124,10 @@ object AerialSettings {
     var previewApps by mutableIntStateOf(0)
 
     /** In one-row mode, the top of the second row peeking under the first; off hides it until you go down. */
-    var peekNextRow by mutableStateOf(true); private set
+    var peekNextRow by mutableStateOf(false); private set
 
     /** Interface sounds (system/Sounds), as tvOS plays them on every press. */
-    var uiSounds by mutableStateOf(UiSounds.Tv); private set
+    var uiSounds by mutableStateOf(UiSounds.Aerial); private set
 
     const val DAY_MINUTES = 1440
     /** The choices for [photoMinutes]: a day, an hour, 15, 5 and 1 minutes. */
@@ -143,13 +140,13 @@ object AerialSettings {
     var homeLocked by mutableStateOf(false); private set
 
     /** The Liquid Glass plate under the top row; some prefer the apps straight on the wallpaper (#151). */
-    var homePlate by mutableStateOf(true); private set
+    var homePlate by mutableStateOf(false); private set
 
     /** The clock, with the date and weather, in the top right instead of the top left. */
     var clockRight by mutableStateOf(false); private set
 
     /** The date and weather over a big clock above the top row, instead of one small line in the corner. */
-    var largeClock by mutableStateOf(false); private set
+    var largeClock by mutableStateOf(true); private set
 
     /**
      * How often "My Photos, in turn" moves to the next photo, in minutes; a day (1440) unless the
@@ -158,7 +155,7 @@ object AerialSettings {
     var photoMinutes by mutableIntStateOf(DAY_MINUTES); private set
 
     /** 24- or 12-hour time, or as the TV is set (issues #1324 #1044). */
-    var clockHours by mutableStateOf(ClockHours.System); private set
+    var clockHours by mutableStateOf(ClockHours.H24); private set
 
     /**
      * The moving wallpaper (aerial films, the owner's own videos) plays on the top row whatever the
@@ -180,13 +177,13 @@ object AerialSettings {
     var screensaverCaption by mutableStateOf(true); private set
 
     /** Every app's name under its tile, not only the focused one's (issue #28), the top row's on the glass plate too. */
-    private var chosenAllNames by mutableStateOf(false)
+    private var chosenAllNames by mutableStateOf(true)
 
     /** As chosen. */
     val showAllNames: Boolean get() = chosenAllNames
 
     /** Back on Home's top row starts the screensaver, as on tvOS; off for homes where it gets pressed by accident (issue #94). */
-    var backStartsScreensaver by mutableStateOf(true); private set
+    var backStartsScreensaver by mutableStateOf(false); private set
 
     /**
      * Minutes of no input on Home before Aerial's screensaver starts (issue #66). The firmware's own
@@ -206,7 +203,7 @@ object AerialSettings {
 
     /** Draw the lighter interface (see [Effects]). */
     val lite: Boolean get() = effects == Effects.Lite || (effects == Effects.Auto && lowEnd)
-    private const val DEFAULT_SCREENSAVER_MINUTES = 5
+    private const val DEFAULT_SCREENSAVER_MINUTES = NEVER
 
     val HOME_COLUMNS = 4..6
     private const val DEFAULT_HOME_COLUMNS = 5
@@ -223,15 +220,15 @@ object AerialSettings {
         bootSource = prefs.getString("boot_source", null)
         bootApp = prefs.getString("boot_app", null)
         oneRowHome = prefs.getBoolean("one_row_home", true)
-        peekNextRow = prefs.getBoolean("peek_next_row", true)
+        peekNextRow = prefs.getBoolean("peek_next_row", false)
         chosenColumns = prefs.getInt("home_columns", DEFAULT_HOME_COLUMNS).takeIf { it in HOME_COLUMNS } ?: DEFAULT_HOME_COLUMNS
         clockRight = prefs.getBoolean("clock_right", false)
-        largeClock = prefs.getBoolean("large_clock", false)
+        largeClock = prefs.getBoolean("large_clock", true)
         clockHours = ClockHours.of(prefs.getString("clock_hours", null))
         homeLocked = prefs.getBoolean("home_locked", false)
         photoMinutes = prefs.getInt("photo_minutes", DAY_MINUTES).takeIf { it in PHOTO_MINUTES } ?: DAY_MINUTES
-        homePlate = prefs.getBoolean("home_plate", true)
-        chosenAllNames = prefs.getBoolean("show_all_names", false)
+        homePlate = prefs.getBoolean("home_plate", false)
+        chosenAllNames = prefs.getBoolean("show_all_names", true)
         wallpaperAlwaysMoves = prefs.getBoolean("wallpaper_always_moves", false)
         showWeather = prefs.getBoolean("show_weather", true)
         screensaverClock = prefs.getBoolean("screensaver_clock", true)
@@ -239,10 +236,9 @@ object AerialSettings {
         // Before 1.28 this was on or off; on meant whichever sounds Aerial played.
         uiSounds = UiSounds.of(prefs.getString("ui_sounds_kind", null)) ?: when {
             !prefs.getBoolean("ui_sounds", true) -> UiSounds.Off
-            Settings.System.getInt(app.contentResolver, Settings.System.SOUND_EFFECTS_ENABLED, 1) == 1 -> UiSounds.Tv
             else -> UiSounds.Aerial
         }
-        backStartsScreensaver = prefs.getBoolean("back_starts_screensaver", true)
+        backStartsScreensaver = prefs.getBoolean("back_starts_screensaver", false)
         screensaverMinutes = prefs.getInt("screensaver_minutes", DEFAULT_SCREENSAVER_MINUTES)
         effects = Effects.of(prefs.getString("effects", null))
         lowEnd = DeviceClass.lowEnd(app)

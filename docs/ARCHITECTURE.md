@@ -40,13 +40,13 @@ tools/                install.sh、restore.sh、report.sh（只读诊断）、pe
 - **分辨率**：界面多大就按多大画（1080p 界面 2、4K 界面 4），磁贴按聚焦放大后的实际像素画。绝大多数小米电视界面是 1080p（`config_maxUiWidth` = 1920）。
 - **4K 画布**（可选，`UhdCanvas.kt`）：默认关，`--ez uhd_canvas true` 时把主页画进放大 2 倍的 RenderNode、由单独的 HardwareRenderer 画进 3840×2160 的 SurfaceView（media overlay）；图片按 2 倍解码。卡顿会自动退回 1080p。视频的 SurfaceView 不能放进离屏层，`FilmSlot` 把它留着垫在界面层下面。
 - **刷新率**：Android 12 起，能无黑屏切到更高刷新率就选最高（最多 120Hz），会黑屏的一律不做。
-- **网格**：5 列、16:9 磁贴，边距 56dp、间距 28dp。双排布局从下往上排，一块玻璃底板托住两排；`collapse`（首屏到网格的滚动距离）驱动时钟与底板淡出、网格玻璃淡入、影片停下。单排（`oneRowHome`，默认开）时第一排贴底，给壁纸留出上半屏。
+- **网格**：5 列、16:9 磁贴，边距 56dp、间距 28dp。双排布局从下往上排，一块玻璃底板托住两排；`collapse`（首屏到网格的滚动距离）驱动时钟与底板淡出、网格玻璃淡入、影片停下。单排（`oneRowHome`，默认开）、第二排不露出（`peekNextRow`，默认关）时第一排贴底，给壁纸留出上半屏。
 - **大时钟**：日期、时间、天气三行，Inter W700 104sp、字距 -0.04em；用 `capBox` 按大写字母高度排版。只在 GLES 2 的 GPU 上预先把时间画成图，避免大字号锯齿。
 - **滚动**：不用 `verticalScroll`（会自动 bringIntoView），而是一个 `Animatable` 加内容 `offset`，目标由聚焦行决定，弹簧动画以便连按时平滑改变目标。
 - **焦点**：每磁贴一个 `FocusRequester`（按包名存 map），方向键由磁贴自己处理，`moveFocus` 失败时边缘回弹；每行最后一个磁贴右键是 `Cancel`。浮层打开时磁贴 `focusable(false)`，关闭后回到原磁贴。
 - **返回键**：网格里 → 回第一排；第一排 → 启动屏保（tvOS 行为）。
 - **圆角**：全部用连续圆角（`SmoothCorners.kt`，Figma 平滑度 60%）。路径不交给 GPU：按尺寸在 CPU 上烘焙成位图，GPU 只画图片（小米 MFTR0 上直接描路径一帧 GPU 11 → 57 ms）。胶囊和圆形仍用 `RoundedCornerShape(50)`。
-- **焦点样式**：`AppTile` 聚焦放大 1.15 倍（取整像素），加阴影、顶部高光和加粗名字，用临界阻尼弹簧。`HighContrast`（默认）另在磁贴外 5dp 画 3dp 白色描边，带渐变和内部细光。国产电视都是方向键遥控器，没有放大以外的提示，用户会找不到焦点。
+- **焦点样式**：`AppTile` 聚焦放大 1.15 倍（取整像素），加阴影、顶部高光和加粗名字，用临界阻尼弹簧。`Standard` 是默认，`HighContrast` 另在磁贴外 5dp 画 3dp 白色描边，带渐变和内部细光（壁纸花、坐得远时更好找）。国产电视都是方向键遥控器，没有放大以外的提示，用户会找不到焦点。
 - **App 名称**：个性化里「只显示选中的 / 全部显示」。只显示选中时第一排不显示名称（tvOS 26 做法）；全部显示时名称放进底板（底板下沿多 28dp），聚焦时不跟着白框下移。
 - **背景**：`Wallpapers.backdrop`（选中壁纸，压暗已烘焙）；「跟随 App」模式用聚焦 App 的 `TileArt.backdrop`。进入网格后整屏换成同一种乳白磨砂玻璃。玻璃不做实时模糊：320×180 的模糊版壁纸（`Images.frost`）由 BitmapShader 按屏幕坐标铺开，看到的正是身后那块壁纸；切换只在滚动中段（30%–70%）交叉淡化。
 - **右上角状态胶囊**：只有网络和控制中心图标，进入网格、大时钟滚走后才加时间，屏幕上不会同时出现两个时间。
@@ -81,7 +81,7 @@ tools/                install.sh、restore.sh、report.sh（只读诊断）、pe
 控制中心的「个性化」打开 `WallpaperSheet`：壁纸、主屏幕（布局 / 第二排 / 底板 / 名称 / 时钟 / 焦点样式 / 按键声音 / 效果）、屏幕保护程序、天气（只读，城市在手机页设）、关于。每组下面一条说明跟着焦点所在行变，说明区固定两行高，焦点移动时面板不跳。
 
 - **壁纸来源**：`daily:<date>`（必应 HPImageArchive）、`daily:latest`、`photo:<id>`（手机上传）、`video:<id>`、`source:<TvInputInfo id>`（信号源画面）、`auto`（跟随 App）。内置渐变壁纸已删除，剩下的空位由 `Placeholder`（一张中性深色竖渐变图）顶上；旧偏好里的 `grad:*` 在启动时归到每日精选。
-- **屏保**：桌面内屏保（空闲 5 分钟、第一排按返回、或「立即开始」），同时加 `FLAG_KEEP_SCREEN_ON` 压住厂商屏保；也可以交给系统 Dream，打不开的固件失败两次后记住，以后直接用自己的。照片屏保是 Ken Burns 推近 + 左右键切换，字幕位置每 2 分钟偏移防烧屏；视频屏保见 [SCREENSAVER_VIDEOS.md](SCREENSAVER_VIDEOS.md)。
+- **屏保**：桌面内屏保（默认「从不」自动开始，第一排按返回也不进；要靠「立即开始」），同时加 `FLAG_KEEP_SCREEN_ON` 压住厂商屏保；也可以交给系统 Dream，打不开的固件失败两次后记住，以后直接用自己的。照片屏保是 Ken Burns 推近 + 左右键切换，字幕位置每 2 分钟偏移防烧屏；视频屏保见 [SCREENSAVER_VIDEOS.md](SCREENSAVER_VIDEOS.md)。
 - **我的视频当壁纸**（`VideoWallpaper`）：静音、裁满全屏；停下时若面板不模糊首页就留暂停画面，否则换静帧（取帧顺序 PixelCopy → 进程内软解关键帧 → 封面图，存 `files/video-frame.jpg`）。壁纸影片不改显示刷新率，否则 29.97 fps 的片子会拉满 120Hz。取帧失败会记住（`copy_crashed` / `fileFramesShut`），以后不再走那条路。
 - **信号源壁纸**（`SourceWallpaper`）：只列系统自己列出的 HDMI / DP，透传 `TvView`，挂上 0.8 秒后再 tune，`WEAK_SIGNAL` 按 3/5/10/15/20/30 秒重试；不在前台或屏保出现时释放。
 - **天气**：Open-Meteo 不需要 Key。城市优先手机页设置的，没设置就按 IP（ipinfo.io）定位，每天最多一次；回主页刷新，最多每小时一次，缓存 3 小时。老系统不信任 Let's Encrypt 根证书，HTTPS 失败改用 HTTP（`network_security_config.xml` 只对这几个域名放行明文）。
