@@ -50,7 +50,12 @@ import java.util.Collections
  * random token shown only on the TV (the QR code and the address under it), so another device on
  * the network cannot use it by guessing. The token stays the same from one start to the next.
  */
-class PhoneServer private constructor(private val context: Context, private val token: String) : NanoHTTPD(PORT) {
+class PhoneServer private constructor(
+    private val context: Context,
+    private val token: String,
+    /** The port the socket actually took, which is [PORT] unless something else held it. */
+    val port: Int,
+) : NanoHTTPD(port) {
 
     override fun serve(session: IHTTPSession): Response {
         val prefix = "/$token"
@@ -493,6 +498,9 @@ class PhoneServer private constructor(private val context: Context, private val 
 
     companion object {
         const val PORT = 8790
+
+        /** How far to look for a free port when something else holds [PORT]. */
+        private const val PORTS_TRIED = 6
         private const val TAG = "MiTVPhone"
         /** Enough for a batch of phone photos at full size. */
         private const val MAX_UPLOAD = 200L * 1024 * 1024
@@ -547,19 +555,28 @@ class PhoneServer private constructor(private val context: Context, private val 
         @Synchronized
         fun listen(context: Context): PhoneServer? {
             running?.let { if (it.isAlive) return it }
-            return runCatching {
-                PhoneServer(context.applicationContext, token(context)).also {
-                    it.start(SOCKET_READ_TIMEOUT, true)
-                    running = it
+            // The original Aerial listens on the same port, and on this TV it still runs, so the
+            // first bind fails with EADDRINUSE and the sheet loses its QR code (2026-12-12).
+            // Take the next free port instead; the address in the code carries it.
+            for (port in PORT until PORT + PORTS_TRIED) {
+                val server = PhoneServer(context.applicationContext, token(context), port)
+                val bound = runCatching { server.start(SOCKET_READ_TIMEOUT, true) }
+                if (bound.isSuccess) {
+                    running = server
+                    if (port != PORT) Log.i(TAG, "port $PORT is taken, listening on $port")
+                    return server
                 }
-            }.onFailure { Log.w(TAG, "could not listen", it) }.getOrNull()
+                Log.w(TAG, "could not listen on $port", bound.exceptionOrNull())
+                runCatching { server.stop() }
+            }
+            return null
         }
 
         /** The address to put in the QR code, listening first if need be, or null offline. */
         fun start(context: Context): String? {
             val ip = lanAddress(context) ?: return null
             val server = listen(context) ?: return null
-            return "http://$ip:$PORT/${server.token}/"
+            return "http://$ip:${server.port}/${server.token}/"
         }
 
         /**

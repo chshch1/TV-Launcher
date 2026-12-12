@@ -16,7 +16,6 @@ import androidx.core.content.getSystemService
 import com.csc.mitv.BuildConfig
 import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.update.Updates
-import com.csc.mitv.wallpaper.PhoneServer
 import com.csc.mitv.wallpaper.Wallpapers
 import java.io.File
 import org.json.JSONArray
@@ -254,11 +253,12 @@ object Diagnostics {
 
     private val IPV4 = Regex("""(?<![\w.])(\d{1,3}\.){3}\d{1,3}(?![\w.])""")
     private val MAC = Regex("""(?i)\b([0-9a-f]{2}:){5}[0-9a-f]{2}\b""")
-    private val PHONE_PAGE = Regex(""":${PhoneServer.PORT}/\w+""")
+    // 8790-8799: the phone page moves off PORT when something else holds it.
+    private val PHONE_PAGE = Regex(""":(879\d)/\w+""")
 
     /** Addresses out of a log line: a film URL's host stays, a LAN or peer address does not. */
     fun mask(line: String): String = line
-        .replace(PHONE_PAGE, ":${PhoneServer.PORT}/<token>")
+        .replace(PHONE_PAGE) { ":${it.groupValues[1]}/<token>" }
         .replace(IPV4, "<ip>")
         .replace(MAC, "<mac>")
 }
