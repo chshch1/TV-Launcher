@@ -72,12 +72,6 @@ android {
     }
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "kotlin-tooling-metadata.json")
-        // AGP merges the baseline profiles shipped inside dependencies into assets/dexopt. Android 6
-        // never reads them (it predates profileinstaller) and the dependency was dropped, so the
-        // 4.9 KB only takes up room.
-    }
-    androidResources {
-        ignoreAssetsPatterns += "!dexopt"
     }
 }
 
