@@ -31,7 +31,7 @@
 
 **小米桌面（MiTV）** 是参照 Apple TV 做的 Android TV 桌面，只针对 **小米电视 4 / 4A / 4X / 3S** 与 **小米盒子 4** 做了适配。解决的是开机就是广告和推荐流、想看的 App 要翻好几层的问题。开机自动进入，没有广告，没有推荐，只有你的 App、壁纸和屏保。
 
-- **Kotlin + Jetpack Compose**，单模块单 APK；minSdk 21、targetSdk 34，Android 6 的小米电视能装。
+- **Kotlin + Jetpack Compose**，单模块单 APK；minSdk 23、targetSdk 34，只打 32 位 ARM（armeabi-v7a），2 MB 出头。
 - **小米专用瘦身版**：其他厂商的系统适配、`lite/` 旧界面模块、守护版（无障碍接管）、航拍影片、儿童 / 长辈模式、家长密码全部删除，包体 2.2 MB。
 - **一个安装包**：没有 `standard` / `guard` 两个变体，包名 `com.csc.mitv`，产物 `MiTV_v<版本>_release.apk`，应用内更新直接读本仓库的 Release。
 
@@ -90,7 +90,7 @@ TV-Launcher/
 | 手机设置页 | NanoHTTPD 2.3.1 局域网服务 + ZXing 3.5.3 二维码 |
 | 天气 | Open-Meteo，位置固定沧州（38.3112, 116.8533） |
 | 包体优化 | R8 + 资源压缩、去 core library desugaring、用系统字体（不再打包 Inter）、只留中英两套字符串 |
-| 平台 | minSdk 21 / targetSdk 34 / compileSdk 36，Android TV 与电视盒子 |
+| 平台 | minSdk 23 / targetSdk 34 / compileSdk 36，armeabi-v7a，Android TV 与电视盒子 |
 | 签名 | `CN=MiTV Release, O=CSC, C=CN`，SHA-256 `b0dd437d569369b6fdbb21ca7457fc2ce4f7eecaeb34a1b91af5b75a18061bc5` |
 | CI | `build-release.yml`（构建 / Release APK） |
 
