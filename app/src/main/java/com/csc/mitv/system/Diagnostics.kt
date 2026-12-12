@@ -25,7 +25,7 @@ import org.json.JSONObject
  * What a maintainer without the reporter's TV needs to adapt Aerial to it, as Markdown to paste
  * into a GitHub issue (.github/ISSUE_TEMPLATE/device.yml). Shown on the phone page and printed by
  *   adb shell dumpsys activity com.csc.mitv/.MainActivity report
- * which tools/report.sh adds to what only a shell can read.
+ * added to what only a shell can read.
  *
  * Nothing personal: no account, serial number, Wi-Fi name, address, phone page token, weather city
  * or list of installed apps (only whether the packages Aerial treats specially are there). Log lines

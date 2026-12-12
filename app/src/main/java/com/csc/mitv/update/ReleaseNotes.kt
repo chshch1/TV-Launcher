@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /**
  * What a release changed, as the update page shows it. The website's download/notes.json, made
- * from the GitHub releases by tools/release-notes.py when the site is deployed:
+ * from the GitHub releases:
  * {"releases": [{"v": "1.77", "zh": [...], "en": [...]}, ...]}, newest first.
  */
 data class ReleaseNotes(val version: String, val changes: List<String>)

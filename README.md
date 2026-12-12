@@ -53,15 +53,13 @@ adb shell cmd package compile -m speed -f com.csc.mitv
 
 最后一条让桌面在电视上更流畅：等它显示出来、过 5 秒再运行，要几十秒。
 
-或者用脚本，连接、安装、授权、设为桌面一次做完：
+**3. 设成桌面**：装好后按主页键，系统问「使用哪个应用」时选「小米桌面」再选「始终」。若固件把主页键锁在自带桌面上，先在电视设置里停用自带桌面，或
 
 ```bash
-TV=192.168.1.20 APK_FILE=MiTV.apk tools/install.sh
+adb shell cmd role add-role-holder --user 0 android.app.role.HOME com.csc.mitv
 ```
 
-**3. 设成桌面**：装好后按主页键，系统问「使用哪个应用」时选「小米桌面」再选「始终」。多数小米电视的主页键被固件锁在 PatchWall 上，`install.sh` 会检查：PatchWall 在的机器不抢 HOME 角色（强设会让小米的电源键短按失灵，只提示在电视设置里换桌面），没有 PatchWall 的机器直接把 HOME 角色给它。
-
-**还原**：`TV=192.168.1.20 tools/restore.sh`（加 `--uninstall` 顺便卸载）。这台电视若被设过 HOME 角色，重启一次回 PatchWall。
+还原：`adb shell cmd role remove-role-holder --user 0 android.app.role.HOME com.csc.mitv`，再用 `adb shell pm enable <自带桌面包名>` 把它重新启用。
 
 ## 支持的机型
 
@@ -85,8 +83,10 @@ TV=192.168.1.20 APK_FILE=MiTV.apk tools/install.sh
 
 ```bash
 ./gradlew assembleRelease
-BUILD=1 TV=<电视IP> tools/install.sh
+adb connect <电视IP>:5555 && adb install -r app/build/outputs/apk/release/MiTV.apk
 ```
+
+包名 `com.csc.mitv`，产物在 `app/build/outputs/apk/release/`。
 
 项目规则见 [AGENTS.md](AGENTS.md)。
 

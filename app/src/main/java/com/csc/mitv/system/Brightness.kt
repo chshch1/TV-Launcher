@@ -18,7 +18,7 @@ import androidx.core.content.ContextCompat
  *   pushed to TvService as well, and only once [MitvPanel.usable] has found that the transactions
  *   match this firmware (issues #23, #346).
  * - Mi Boxes and plain Android TV builds: the standard Settings.System screen brightness, 0–255.
- *   Writing it needs the "modify system settings" app-op. Both are granted by tools/install.sh;
+ *   Writing it needs the "modify system settings" app-op. Both are granted by adb on install (see README);
  *   without them Control Center opens the TV's own picture settings instead.
  */
 object Brightness {

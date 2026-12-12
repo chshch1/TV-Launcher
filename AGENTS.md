@@ -10,11 +10,13 @@ tvOS 风格的 Android TV 桌面，Kotlin + Jetpack Compose。这一版只保留
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 ./gradlew assembleRelease
-source local/tvs.env && BUILD=1 TV=$XIAOMI_TV tools/install.sh   # BUILD=1：用本地编译的 APK；不加就下载最新 Release
+adb connect $XIAOMI_TV:5555 && adb install -r app/build/outputs/apk/release/MiTV.apk
 ```
 
+`tools/` 已删除（0.1.4 后这台电视只用 MiTV 一个桌面，安装靠手动 adb）。
+
 - 连电视的命令（adb、curl 访问电视）需要关闭沙箱。
-- 在电视上测试一律用 release 版，并连同 APK 里的 .dm 一起装（`adb install-multiple -r x.apk x.dm`，`tools/install.sh` 已经这么做），装完看 `dumpsys package dexopt` 是 `speed-profile`。debug 版在电视上会卡；小米 MFTR0 上 `install -r` 后再 `compile -m speed` 得到的是没编译的 `verify`。
+- 在电视上测试一律用 release 版，并连同 APK 里的 .dm 一起装（`adb install-multiple -r x.apk x.dm`），装完看 `dumpsys package dexopt` 是 `speed-profile`。debug 版在电视上会卡；小米 MFTR0 上 `install -r` 后再 `compile -m speed` 得到的是没编译的 `verify`。
 - 没有 flavor：`assembleDebug` / `assembleRelease`，产物 `MiTV.apk`。
 
 ## 代码约定

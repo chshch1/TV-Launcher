@@ -8,7 +8,7 @@ import androidx.compose.ui.draw.drawWithContent
 
 /**
  * Parts of Home left undrawn, to find what a slow TV's GPU spends its frames on: frame times with
- * one part gone, against all of it (tools/perf.py). Set in code until the app restarts, never saved.
+ * one part gone, against all of it (frame stats). Set in code until the app restarts, never saved.
  * The parts: picture (the wallpaper, and the grid's glass), shade (over a film or an input's
  * picture, and the screensaver's under its labels), plate, clock, pill, tiles, shadow (a lifted tile's), names.
  */
