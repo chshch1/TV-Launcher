@@ -1,0 +1,46 @@
+{
+  "order": [
+    "com.player.ku9",
+    "com.hgtv.star",
+    "com.layaboxhmhz.gamehmhz.okys",
+    "com.github.mytv.dv",
+    "blbl.cat3399",
+    "com.csc.tvstore",
+    "com.yunpan.appmanage",
+    "org.smarttube.stable",
+    "com.kunkun.hongguotv",
+    "folder:1",
+    "app.orchard.tv"
+  ],
+  "hidden": [
+    "com.android.tv.settings"
+  ],
+  "folders": [
+    {
+      "id": "1",
+      "name": "系统应用",
+      "apps": [
+        "com.xiaomi.mitv.smartshare",
+        "com.xiaomi.smarthome.tv",
+        "com.xiaomi.mitv.systemui",
+        "com.xiaomi.voicecontrol",
+        "com.dangbei.tvlauncher.lite",
+        "com.xiaomi.mitv.tvmanager",
+        "com.xiaomi.mitv.settings",
+        "xiao.bu.tv"
+      ]
+    }
+  ],
+  "app_names": {
+    "com.player.ku9": "电视直播",
+    "com.hgtv.star": "红果短剧",
+    "com.layaboxhmhz.gamehmhz.okys": "欧克影视",
+    "com.github.mytv.dv": "电视抖音",
+    "blbl.cat3399": "哔哩哔哩",
+    "org.smarttube.stable": "电视油管",
+    "com.kunkun.hongguotv": "仙果短剧",
+    "com.xiaomi.smarthome.tv": "智能家庭",
+    "com.dangbei.tvlauncher.lite": "当贝桌面"
+  },
+  "source_looks": {}
+}
