@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /** What the phone page can do to Home's arrangement; the same steps as the tile menu on the TV. */
 interface LayoutOps {
@@ -29,6 +30,8 @@ interface LayoutOps {
     fun toFolder(key: String, id: String?)
     fun outOfFolder(key: String)
     fun ungroup(id: String)
+    /** The arrangement as saved, for the export that builds `assets/layout.json`. */
+    fun snapshot(): JSONObject
 }
 
 data class AppEntry(

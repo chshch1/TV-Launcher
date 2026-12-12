@@ -19,6 +19,12 @@ adb connect $XIAOMI_TV:5555 && adb install -r app/build/outputs/apk/release/MiTV
 - 在电视上测试一律用 release 版，装完跑一次 `adb shell cmd package compile -m speed -f com.csc.mitv`，看 `dumpsys package dexopt` 是 `speed`。debug 版在电视上会卡；小米 MFTR0 上不编译时是没编译的 `verify`。（APK 里的 .dm 与 baseline profile 已随 Android 6 专用化删除。）
 - 没有 flavor：`assembleDebug` / `assembleRelease`，产物 `MiTV.apk`。
 
+## 内置布局
+
+`app/src/main/assets/layout.json` 是全新安装时的初始排列（`order` / `hidden` / `folders` / `app_names` / `source_looks`），
+由 `apps/SeededLayout.kt` 读取，只在 layout prefs 还没有 `initialized` 时生效；装过再升级不会覆盖用户现在的排列。
+从电视导出这份文件：手机或电脑打开 `http://<电视IP>:8790/api/layout/export`，下载后放进 `app/src/main/assets/`。
+
 ## 代码约定
 
 - 注释和标识符用英文，界面文字放 `res/values`（英文）、`res/values-zh`（中文），两份都要加，占位符要一致（俄语、乌克兰语、哈萨克语三套已删除，只留中英）。手机设置页 `assets/web/index.html` 的文字在 `KEYS` / `TEXTS` 表里，同样只有中英两份，脚本里不要写死文字。

@@ -27,6 +27,17 @@ class LayoutStore(context: Context) {
     private var hidden: Set<String> = prefs.getStringSet("hidden", null)?.toSet() ?: emptySet()
     private var folders: Map<String, Folder> = readFolders(prefs.getString("folders", null))
     private var initialized = prefs.getBoolean("initialized", false)
+    /** Whether this store started from the layout built into the APK (assets/layout.json). */
+    private var seeded = false
+
+    init {
+        if (!initialized) SeededLayout.load(context)?.let { seed ->
+            seed.order?.let { order = it }
+            seed.hidden?.let { hidden = it }
+            seed.folders?.let { folders = it }
+            seeded = true
+        }
+    }
 
     /**
      * Home in the user's order. Newly installed apps join at the end; [folderTile] makes the tile
@@ -36,8 +47,10 @@ class LayoutStore(context: Context) {
     fun arrange(all: List<AppEntry>, folderTile: (Folder, List<AppEntry>) -> AppEntry): Arrangement {
         val byKey = all.associateBy { it.key }
         if (!initialized) {
-            order = all.sortedWith(Defaults.comparator).map { it.key }
-            hidden = Defaults.hidden(byKey.keys)
+            if (!seeded) {
+                order = all.sortedWith(Defaults.comparator).map { it.key }
+                hidden = Defaults.hidden(byKey.keys)
+            }
             initialized = true
         }
         val known = order.toHashSet().apply { folders.values.forEach { addAll(it.apps) } }
@@ -56,6 +69,16 @@ class LayoutStore(context: Context) {
     }
 
     fun folders(): List<Folder> = order.mapNotNull(::folderOf)
+
+    /** The arrangement as saved, in the shape of `assets/layout.json` and the phone page's export. */
+    fun snapshot(): JSONObject = JSONObject()
+        .put("order", JSONArray(order))
+        .put("hidden", JSONArray(hidden.toList()))
+        .put("folders", JSONArray().apply {
+            folders.values.forEach { f ->
+                put(JSONObject().put("id", f.id).put("name", f.name).put("apps", JSONArray(f.apps)))
+            }
+        })
 
     /**
      * The apps behind Home's first [tiles] tiles in the saved order, a folder's apps (those its

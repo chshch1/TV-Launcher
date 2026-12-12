@@ -26,7 +26,8 @@ object AppNames {
         app = context.applicationContext
         val json = runCatching { JSONObject(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: "{}") }
             .getOrDefault(JSONObject())
-        all = json.keys().asSequence().associateWith { json.optString(it) }.filterValues { it.isNotBlank() }
+        val saved = json.keys().asSequence().associateWith { json.optString(it) }.filterValues { it.isNotBlank() }
+        all = saved.ifEmpty { SeededLayout.load(context)?.names.orEmpty() }
     }
 
     fun of(key: String): String? = all[key]

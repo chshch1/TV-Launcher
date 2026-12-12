@@ -75,10 +75,18 @@ object SourceLooks {
         app = context.applicationContext
         val json = runCatching { JSONObject(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null) ?: "{}") }
             .getOrDefault(JSONObject())
-        all = json.keys().asSequence().associateWith { id ->
-            val o = json.getJSONObject(id)
-            SourceLook(SourceDevice.of(o.optString("device")), o.optString("name").takeIf { it.isNotBlank() })
-        }.filterValues { it.device != null || it.name != null }
+        val saved = read(json)
+        all = saved.ifEmpty { SeededLayout.load(context)?.looks?.let(::read).orEmpty() }
+    }
+
+    private fun read(json: JSONObject): Map<String, SourceLook> = json.keys().asSequence().associateWith { id ->
+        val o = json.getJSONObject(id)
+        SourceLook(SourceDevice.of(o.optString("device")), o.optString("name").takeIf { it.isNotBlank() })
+    }.filterValues { it.device != null || it.name != null }
+
+    /** What was chosen for each input, in the shape of `assets/layout.json` and the export. */
+    fun json(): JSONObject = JSONObject().apply {
+        all.forEach { (id, l) -> put(id, JSONObject().put("device", l.device?.key ?: "").put("name", l.name ?: "")) }
     }
 
     fun of(inputId: String): SourceLook? = all[inputId]

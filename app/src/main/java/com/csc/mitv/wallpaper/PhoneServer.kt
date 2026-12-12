@@ -61,6 +61,7 @@ class PhoneServer private constructor(private val context: Context, private val 
             when {
                 path == "/" -> newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", page())
                 path == "/api/state" -> json(state())
+                path == "/api/layout/export" -> export()
                 path == "/api/diagnostics" -> text(Response.Status.OK, Diagnostics.report(context))
                 path.startsWith("/thumb/") -> thumb(path.removePrefix("/thumb/"))
                 session.method == Method.POST && path == "/api/wallpaper" -> {
@@ -290,6 +291,20 @@ class PhoneServer private constructor(private val context: Context, private val 
             .put("hiddenCount", AppCatalog.hiddenApps.size)
             .put("columns", AerialSettings.homeColumns)
             .put("ready", AppCatalog.layout != null)
+    }
+
+    /**
+     * The arrangement as a file: what `assets/layout.json` takes for a fresh install to start from
+     * this Home (SeededLayout). Built from what was saved, so apps that are not installed right now
+     * keep their place.
+     */
+    private fun export(): Response {
+        val body = (AppCatalog.layout?.snapshot() ?: JSONObject())
+            .put("app_names", JSONObject().apply { AppNames.all.forEach { (k, v) -> put(k, v) } })
+            .put("source_looks", SourceLooks.json())
+        return newFixedLengthResponse(
+            Response.Status.OK, "application/json; charset=utf-8", body.toString(2),
+        ).apply { addHeader("Content-Disposition", "attachment; filename=\"mitv-layout.json\"") }
     }
 
     /**
