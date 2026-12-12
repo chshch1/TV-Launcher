@@ -112,7 +112,10 @@ download_apk() (
   command -v unzip >/dev/null || { echo "unzip is required to check downloaded APKs. Install unzip and run again." >&2; return 1; }
   partial=$(mktemp "${TMPDIR:-/tmp}/MiTV.XXXXXX") || return 1
   trap 'rm -f "$partial"' EXIT
-  for url in "https://github.com/$REPO/releases/latest/download/MiTV.apk"; do
+  local base="https://github.com/$REPO/releases/latest/download" ver
+  ver=$(curl -fsSL --connect-timeout 10 "$base/version.txt" 2>/dev/null | tr -d '[:space:]') || ver=
+  [ -n "$ver" ] || { echo "Could not read $base/version.txt" >&2; return 1; }
+  for url in "$base/MiTV_v${ver}_release.apk"; do
     echo "Downloading $url" >&2
     if curl -fL --progress-bar --connect-timeout 10 -o "$partial" "$url"; then
       if unzip -tq "$partial" </dev/null >/dev/null 2>&1; then
