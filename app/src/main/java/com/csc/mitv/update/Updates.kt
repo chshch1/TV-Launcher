@@ -173,12 +173,31 @@ object Updates {
         return false
     }
 
-    /** The newest release's version from the API's tag (`v0.1.0`), as `0.1.0`. */
+    /**
+     * The newest release's version, from the API's tag (`v0.1.0`) as `0.1.0`. The API allows 60
+     * calls an hour per address, which a shared one can use up: then `/releases/latest` is asked
+     * instead, whose redirect names the tag and is not counted against that limit.
+     */
     private fun readLatestVersion(): String {
-        val json = read(LATEST_API)
-        val tag = Regex("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").find(json)?.groupValues?.get(1)
-            ?: error("no tag_name in $LATEST_API")
-        return tag.removePrefix("v")
+        val fromApi = try {
+            val json = read(LATEST_API)
+            Regex("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").find(json)?.groupValues?.get(1)
+        } catch (e: Exception) {
+            Log.i(TAG, "version from the API: ${e.javaClass.simpleName}")
+            null
+        }
+        if (fromApi != null) return fromApi.removePrefix("v")
+        val c = URL("$REPO/releases/latest").openConnection() as HttpURLConnection
+        LegacyUpdateTls.configure(appContext, c)
+        c.instanceFollowRedirects = false
+        c.connectTimeout = 8_000
+        c.readTimeout = 10_000
+        return try {
+            val location = c.getHeaderField("Location") ?: error("no Location for $REPO/releases/latest")
+            location.substringAfterLast("/tag/").removePrefix("v")
+        } finally {
+            c.disconnect()
+        }
     }
 
     private fun read(url: String): String {
