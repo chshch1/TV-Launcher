@@ -83,7 +83,6 @@ jobs:
           version_name=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
           version_code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
           cp app/build/outputs/apk/release/MiTV.apk "dist/MiTV_v${version_name}_release.apk"
-          printf '%s' "$version_name" > dist/version.txt
           ls -lh dist
 
       - name: Upload release APK
@@ -103,9 +102,9 @@ jobs:
           version_name=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
           version_code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/MiTV_v*_release.apk dist/version.txt --clobber
+            gh release upload "$TAG" dist/MiTV_v*_release.apk --clobber
           else
-            gh release create "$TAG" dist/MiTV_v*_release.apk dist/version.txt \
+            gh release create "$TAG" dist/MiTV_v*_release.apk \
               --title "小米桌面 $version_name（$version_code）" \
               --notes "小米专用精简版，包名 com.csc.mitv，产物 MiTV.apk。只有小米 / Redmi 适配，无守护版、无航拍、无儿童 / 长辈模式与家长密码。安装前请确认电视已打开 ADB 调试。"
           fi

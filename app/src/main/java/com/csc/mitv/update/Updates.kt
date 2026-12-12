@@ -49,9 +49,11 @@ import java.util.Locale
 object Updates {
     private const val TAG = "AerialUpdates"
     private const val PREFS = "updates"
-    /** The latest release on our own GitHub: the CI uploads version.txt and MiTV.apk with it. */
-    private const val LATEST = "https://github.com/chshch1/TV-Launcher/releases/latest/download"
-    private const val VERSION_URL = "$LATEST/version.txt"
+    /** Our own GitHub: the latest release's version comes from the API, its APK from the tag. */
+    private const val REPO = "https://github.com/chshch1/TV-Launcher"
+    private const val LATEST = "$REPO/releases/latest/download"
+    private const val LATEST_API = "https://api.github.com/repos/chshch1/TV-Launcher/releases/latest"
+    /** Release notes, when a release carries such a file; absent ones simply leave the page empty. */
     private const val NOTES_URL = "$LATEST/notes.json"
 
     /**
@@ -96,7 +98,7 @@ object Updates {
         checker = UpdateCheck(
             scope = scope,
             lastSuccess = { prefs.getLong("checked_at", 0) },
-            read = { withContext(Dispatchers.IO) { read(VERSION_URL) } },
+            read = { withContext(Dispatchers.IO) { readLatestVersion() } },
             save = { latest, checkedAt ->
                 prefs.edit { putString("latest", latest); putLong("checked_at", checkedAt) }
                 available = latest.takeIf { newer(it, current) }
@@ -169,6 +171,14 @@ object Updates {
             if (d != 0) return d > 0
         }
         return false
+    }
+
+    /** The newest release's version from the API's tag (`v0.1.0`), as `0.1.0`. */
+    private fun readLatestVersion(): String {
+        val json = read(LATEST_API)
+        val tag = Regex("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").find(json)?.groupValues?.get(1)
+            ?: error("no tag_name in $LATEST_API")
+        return tag.removePrefix("v")
     }
 
     private fun read(url: String): String {
