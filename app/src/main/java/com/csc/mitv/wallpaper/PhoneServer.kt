@@ -36,7 +36,9 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.Inet4Address
+import java.net.NetworkInterface
 import java.security.SecureRandom
+import java.util.Collections
 
 /**
  * The page a phone opens after scanning the TV's QR code: choose a wallpaper and the screensaver,
@@ -575,12 +577,17 @@ class PhoneServer private constructor(private val context: Context, private val 
             return (1..8).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
         }
 
-        fun lanAddress(context: Context): String? {
+        fun lanAddress(context: Context): String? = viaConnectivity(context) ?: viaInterfaces()
+
+        /**
+         * The address ConnectivityManager knows about. Under a proxy app's VPN the default network
+         * is the tunnel, whose address the phone cannot reach (Clash and the like use 198.18.0.1;
+         * Xiaomi S55, issue #667), so the Wi-Fi or Ethernet network under it in allNetworks is
+         * taken first.
+         */
+        private fun viaConnectivity(context: Context): String? {
             val cm = context.getSystemService<ConnectivityManager>() ?: return null
             val current = cm.currentNetwork()
-            // Under a proxy app's VPN the default network is the tunnel, whose address the phone
-            // cannot reach (Clash and the like use 198.18.0.1; Xiaomi S55, issue #667). The Wi-Fi
-            // or Ethernet network under it is still in allNetworks: take its address first.
             val networks = runCatching { cm.allNetworks.toList() }.getOrDefault(emptyList())
             val lan = networks.filter { n ->
                 val caps = runCatching { cm.getNetworkCapabilities(n) }.getOrNull() ?: return@filter false
@@ -592,6 +599,25 @@ class PhoneServer private constructor(private val context: Context, private val 
                     ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress && !it.isLinkLocalAddress && !isBenchmark(it) }
             }?.hostAddress
         }
+
+        /**
+         * The address the interfaces themselves report. MiTV-MFTR0 (Android 6) hands out networks
+         * whose capabilities carry no Wi-Fi or Ethernet transport, which leaves the path above with
+         * nothing to read and hides the QR code from a perfectly online TV (0.1.2, 2026-12-12).
+         * Wi-Fi and Ethernet names are tried before everything else; Wi-Fi Direct and debug
+         * interfaces never are.
+         */
+        private fun viaInterfaces(): String? = runCatching {
+            Collections.list(NetworkInterface.getNetworkInterfaces()).orEmpty()
+                .filter { n -> runCatching { n.isUp && !n.isLoopback && !n.isVirtual }.getOrDefault(false) }
+                .filterNot { n -> n.name.startsWith("p2p") || n.name.startsWith("dummy") }
+                .sortedBy { n -> if (n.name.startsWith("wlan") || n.name.startsWith("eth")) 0 else 1 }
+                .firstNotNullOfOrNull { n ->
+                    Collections.list(n.inetAddresses).firstOrNull { a ->
+                        a is Inet4Address && !a.isLoopbackAddress && !a.isLinkLocalAddress && !isBenchmark(a)
+                    }?.hostAddress
+                }
+        }.onFailure { Log.w(TAG, "could not read interfaces", it) }.getOrNull()
 
         /** 198.18.0.0/15, the range proxy apps put their tunnel in; never a home network. */
         private fun isBenchmark(address: java.net.InetAddress): Boolean {

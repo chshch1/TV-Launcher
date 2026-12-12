@@ -16,8 +16,8 @@ android {
         // Android 6.0: the five sets this builds for all run it, so 5.x is gone with them.
         minSdk = 23
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
         // 32-bit ARM only: these sets are all armeabi-v7a, and the path library was the only .so.
         // The x86 and arm64 copies were 17 KB of nothing in the APK.
         ndk { abiFilters += listOf("armeabi-v7a") }
@@ -72,6 +72,12 @@ android {
     }
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "kotlin-tooling-metadata.json")
+        // AGP merges the baseline profiles shipped inside dependencies into assets/dexopt. Android 6
+        // never reads them (it predates profileinstaller) and the dependency was dropped, so the
+        // 4.9 KB only takes up room.
+    }
+    androidResources {
+        ignoreAssetsPatterns += "!dexopt"
     }
 }
 
