@@ -158,6 +158,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         override fun toFolder(key: String, id: String?) { putInFolder(key, id) }
         override fun outOfFolder(key: String) = takeOutOfFolder(key)
         override fun ungroup(id: String) = this@HomeViewModel.ungroup(id)
+        override fun snapshot() = store.snapshot()
     }
 
     private var loadJob: Job? = null
