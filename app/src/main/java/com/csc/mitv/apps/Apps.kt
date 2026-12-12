@@ -266,29 +266,29 @@ object AppCatalog {
         val homeLabel = context.getString(R.string.tile_stock_home)
         val found = LinkedHashMap<String, Pair<ActivityInfo, Boolean>>()
         pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0)
-            .forEach { found.putIfAbsent(it.activityInfo.packageName, it.activityInfo to true) }
+            .forEach { found.putIfMissing(it.activityInfo.packageName, it.activityInfo to true) }
         pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-            .forEach { found.putIfAbsent(it.activityInfo.packageName, it.activityInfo to false) }
+            .forEach { found.putIfMissing(it.activityInfo.packageName, it.activityInfo to false) }
         pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(CATEGORY_APPSTORE_LAUNCHER), 0)
-            .forEach { found.putIfAbsent(it.activityInfo.packageName, it.activityInfo to false) }
+            .forEach { found.putIfMissing(it.activityInfo.packageName, it.activityInfo to false) }
         for (component in UNLISTED_ENTRIES) {
             val info = runCatching { pm.getActivityInfo(component, 0) }.getOrNull() ?: continue
-            if (info.exported && info.isEnabled && info.applicationInfo.enabled) found.putIfAbsent(info.packageName, info to false)
+            if (info.exported && info.isEnabled && info.applicationInfo.enabled) found.putIfMissing(info.packageName, info to false)
         }
         val stockHomes = HashSet<String>()
         val stockInfos = stockLaunchers(pm)
         for (info in stockInfos) {
-            if (found.putIfAbsent(info.packageName, info to false) == null) stockHomes += info.packageName
+            if (found.putIfMissing(info.packageName, info to false) == null) stockHomes += info.packageName
         }
         found.remove(context.packageName)
 
         val byCategory = HashMap<String, SystemTile>()
         for ((category, tile) in SYSTEM_CATEGORIES) {
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
-                .forEach { byCategory.putIfAbsent(it.activityInfo.packageName, tile) }
+                .forEach { byCategory.putIfMissing(it.activityInfo.packageName, tile) }
         }
         pm.resolveActivity(Intent(android.provider.Settings.ACTION_SETTINGS), 0)
-            ?.let { byCategory.putIfAbsent(it.activityInfo.packageName, SystemTile.Settings) }
+            ?.let { byCategory.putIfMissing(it.activityInfo.packageName, SystemTile.Settings) }
 
         val queried = android.os.SystemClock.uptimeMillis()
         val whole = first?.invoke(found.keys)?.takeIf { it.isNotEmpty() }
@@ -459,4 +459,17 @@ object AppCatalog {
         val removable = !system
         return AppEntry(pkg, label, ComponentName(pkg, info.name), leanback, removable, art)
     }
+}
+
+/**
+ * Map.putIfAbsent returns the value already there, or null once it puts [value].
+ *
+ * It is a Java 8 default method, and only Android 7.0 (API 24) has it: with core library
+ * desugaring gone, calling it would crash on the Android 6 sets (Xiaomi TV 4). The same two lines,
+ * written out.
+ */
+private fun <K, V : Any> MutableMap<K, V>.putIfMissing(key: K, value: V): V? {
+    val existing = this[key]
+    if (existing == null) this[key] = value
+    return existing
 }
