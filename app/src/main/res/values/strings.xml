@@ -199,7 +199,6 @@
     <string name="cc_update_failed_blocked">This TV does not let apps install other apps. Scan with a phone to install it.</string>
     <string name="cc_update_failed_signature">The MiTV on this TV is signed differently from the release build, so it cannot be updated over.</string>
     <string name="cc_update_failed_older">GitHub has no newer version yet. Try again in a while.</string>
-    <string name="cc_self_compile">Make MiTV Smoother</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_partly_cloudy">Partly Cloudy</string>
     <string name="weather_cloudy">Cloudy</string>

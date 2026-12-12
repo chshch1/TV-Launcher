@@ -33,14 +33,8 @@ import com.csc.mitv.R
 
 enum class NetKind { Wifi, Ethernet, Offline }
 
-/** The network apps use by default. ConnectivityManager.activeNetwork only exists from Android 6.0. */
-fun ConnectivityManager.currentNetwork(): Network? {
-    if (Build.VERSION.SDK_INT >= 23) return activeNetwork
-    @Suppress("DEPRECATION")
-    val type = activeNetworkInfo?.takeIf { it.isConnected }?.type ?: return null
-    @Suppress("DEPRECATION")
-    return allNetworks.firstOrNull { getNetworkInfo(it)?.type == type }
-}
+/** The network apps use by default. */
+fun ConnectivityManager.currentNetwork(): Network? = activeNetwork
 
 /** [vpn]: a VPN is up, shown beside the network as iOS does. */
 data class NetworkStatus(val kind: NetKind = NetKind.Offline, val name: String? = null, val level: Float = 1f, val vpn: Boolean = false)
@@ -127,7 +121,7 @@ object SystemProbe {
         return VolumeStatus(
             level = am.getStreamVolume(AudioManager.STREAM_MUSIC),
             max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
-            muted = if (Build.VERSION.SDK_INT >= 23) am.isStreamMute(AudioManager.STREAM_MUSIC) else legacyMuted,
+            muted = am.isStreamMute(AudioManager.STREAM_MUSIC),
             external = externalVolume,
         )
     }
@@ -144,9 +138,6 @@ object SystemProbe {
      */
     internal fun stuckStep(before: Int, after: Int, max: Int, muted: Boolean, direction: Int): Boolean =
         before == after && !muted && (if (direction > 0) before < max else before > 0)
-
-    /** Android 5.x has no way to read the mute state, so remember what Aerial last set. */
-    private var legacyMuted = false
 
     /**
      * Control Center's slider asks for no volume UI: it is its own. [fromKey]: the guard repeating a
@@ -168,7 +159,7 @@ object SystemProbe {
         stepVolume(am, direction, flags)
         if (before != null) runCatching {
             val after = am.getStreamVolume(AudioManager.STREAM_MUSIC)
-            val muted = Build.VERSION.SDK_INT >= 23 && am.isStreamMute(AudioManager.STREAM_MUSIC)
+            val muted = am.isStreamMute(AudioManager.STREAM_MUSIC)
             // Two in a row, so one step the firmware held back for its own reasons does not count.
             stuckSteps = if (stuckStep(before, after, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), muted, direction)) stuckSteps + 1 else 0
             val external = stuckSteps >= 2 || (externalVolume && before == after)
@@ -195,17 +186,7 @@ object SystemProbe {
 
     fun toggleMute(context: Context) {
         val am = context.getSystemService<AudioManager>() ?: return
-        if (Build.VERSION.SDK_INT >= 23) {
-            runCatching { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, volumeFlags(context, fromKey = false)) }
-        } else {
-            // Not left to throw: an exception here would end Aerial on OK at the volume row.
-            val want = !legacyMuted
-            runCatching {
-                @Suppress("DEPRECATION")
-                am.setStreamMute(AudioManager.STREAM_MUSIC, want)
-                legacyMuted = want
-            }.onFailure { DiagLog.i("mute: setStreamMute($want) threw ${it.javaClass.simpleName}: ${it.message}") }
-        }
+        runCatching { am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, volumeFlags(context, fromKey = false)) }
     }
 
     // ---- Home ----

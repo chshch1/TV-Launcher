@@ -198,7 +198,6 @@
     <string name="cc_update_failed_blocked">这台电视不让 App 安装别的 App，请用手机扫码手动安装。</string>
     <string name="cc_update_failed_signature">这台电视上的小米桌面和正式版签名不同，不能直接覆盖。</string>
     <string name="cc_update_failed_older">GitHub 上的最新版本还不比这台电视上的新，过一会儿再试。</string>
-    <string name="cc_self_compile">让小米桌面更流畅</string>
     <string name="weather_clear">晴</string>
     <string name="weather_partly_cloudy">多云</string>
     <string name="weather_cloudy">阴</string>

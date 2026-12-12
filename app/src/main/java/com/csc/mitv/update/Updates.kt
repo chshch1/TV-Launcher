@@ -19,7 +19,6 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import com.csc.mitv.BuildConfig
 import com.csc.mitv.system.DiagLog
@@ -328,79 +327,41 @@ object Updates {
      * the APK came from is not restricted; the system still asks the owner to confirm. Where the
      * firmware turns the session down, the installer's ACTION_VIEW as before (UpdateResult).
      *
-     * The session also carries the new APK's dex metadata (assets/aerial-dm, see app/build.gradle.kts)
-     * as aerial.dm, from Android 9: the system then compiles Aerial with its Baseline Profile as it
-     * installs (Xiaomi MiTV-MFTR0: status speed-profile, reason install-dm). Without it the update ran
-     * uncompiled until the next one, its main thread about twice as slow .
-     * Should a firmware refuse the metadata, the APK alone once more ([withDm]).
      */
     @RequiresApi(28)
-    private suspend fun installBySessionAsync(app: Context, file: File, withDm: Boolean = true): Boolean = runCatching {
-        val (id, dmSize) = withContext(Dispatchers.IO) {
-            val dm = if (withDm) dexMetadata(file) else null
-            val sessionId = commitSession(app, file, dm, Intent(app, UpdateResult::class.java).putExtra(EXTRA_WITH_DM, dm != null))
-            sessionId to dm?.size
+    private suspend fun installBySessionAsync(app: Context, file: File): Boolean = runCatching {
+        val id = withContext(Dispatchers.IO) {
+            commitSession(app, file, Intent(app, UpdateResult::class.java))
         }
-        finishSessionCommit(app, file, id, dmSize)
+        finishSessionCommit(app, file, id)
         true
     }.getOrElse {
-        if (withDm) {
-            Log.w(TAG, "install session with dex metadata failed; without it", it)
-            installBySessionAsync(app, file, withDm = false)
-        } else {
-            Log.w(TAG, "no install session; opening the installer", it)
-            openInstaller(app, app, file)
-        }
+        Log.w(TAG, "no install session; opening the installer", it)
+        openInstaller(app, app, file)
     }
 
     @RequiresApi(28)
-    private fun installBySession(app: Context, file: File, withDm: Boolean = true): Boolean = runCatching {
-        val dm = if (withDm) dexMetadata(file) else null
-        val id = commitSession(app, file, dm, Intent(app, UpdateResult::class.java).putExtra(EXTRA_WITH_DM, dm != null))
-        finishSessionCommit(app, file, id, dm?.size)
+    private fun installBySession(app: Context, file: File): Boolean = runCatching {
+        val id = commitSession(app, file, Intent(app, UpdateResult::class.java))
+        finishSessionCommit(app, file, id)
         true
     }.getOrElse {
-        if (withDm) {
-            Log.w(TAG, "install session with dex metadata failed; without it", it)
-            installBySession(app, file, withDm = false)
-        } else {
-            Log.w(TAG, "no install session; opening the installer", it)
-            openInstaller(app, app, file)
-        }
+        Log.w(TAG, "no install session; opening the installer", it)
+        openInstaller(app, app, file)
     }
 
-    private fun finishSessionCommit(app: Context, file: File, id: Int, dmSize: Int?) {
-        Log.i(TAG, "install session $id committed for ${file.length()} bytes, dex metadata ${dmSize ?: "none"}")
-        DiagLog.i("update: session $id, dex metadata ${dmSize ?: "none"}")
+    private fun finishSessionCommit(app: Context, file: File, id: Int) {
+        Log.i(TAG, "install session $id committed for ${file.length()} bytes")
+        DiagLog.i("update: session $id")
         // Hisense VIDAA_TV / MT9655 (Android 14, #1162) also accepts sessions without answering.
         // Silent updates need time to install and compile, not the short confirmation deadline.
         val timeout = if (mayInstallSilently(app)) SILENT_INSTALL_TIMEOUT_MS else ANSWER_TIMEOUT_MS
         awaitSession(app, id, timeout, "no answer from session $id")
     }
 
-    /**
-     * The running APK over itself with its own dex metadata (SelfCompile): no download, the same
-     * version. Without the metadata it would be pointless, so no fallback: a failure is only logged.
-     * [auto]: nobody asked, so a confirmation page is not put in front of the app being watched.
-     */
+    /** Writes [file] into a new install session and commits it; returns its id. */
     @RequiresApi(28)
-    internal fun reinstallSelf(app: Context, auto: Boolean) {
-        val apk = File(app.applicationInfo.sourceDir)
-        val dm = dexMetadata(apk) ?: return
-        runCatching {
-            val result = Intent(app, UpdateResult::class.java).putExtra(EXTRA_WITH_DM, true)
-                .putExtra(EXTRA_SELF, if (auto) SELF_AUTO else SELF_ASKED)
-            val id = commitSession(app, apk, dm, result)
-            Log.i(TAG, "self compile: session $id committed, dex metadata ${dm.size}")
-        }.onFailure {
-            Log.w(TAG, "self compile: no session", it)
-            DiagLog.i("self compile: no session (${it.javaClass.simpleName}: ${it.message})")
-        }
-    }
-
-    /** Writes [file] (and [dm] beside it) into a new install session and commits it; returns its id. */
-    @RequiresApi(28)
-    private fun commitSession(app: Context, file: File, dm: ByteArray?, result: Intent): Int {
+    private fun commitSession(app: Context, file: File, result: Intent): Int {
         val installer = app.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(app.packageName)
@@ -421,10 +382,6 @@ object Updates {
                         session.fsync(out)
                     }
                 }
-                if (dm != null) session.openWrite("aerial.dm", 0, dm.size.toLong()).use { out ->
-                    out.write(dm)
-                    session.fsync(out)
-                }
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                 session.commit(PendingIntent.getBroadcast(app, id, result, flags).intentSender)
             }
@@ -434,23 +391,6 @@ object Updates {
         }
         return id
     }
-
-    /** This APK's own dex metadata for this Android, or null (SelfCompile). */
-    internal fun ownDexMetadata(context: Context): ByteArray? = dexMetadata(File(context.applicationInfo.sourceDir))
-
-    /**
-     * The dex metadata the build put in [apk] for this Android (28.dm for 9 to 11, 31.dm from 12),
-     * or null: an APK from before 1.72, or one that cannot be read.
-     */
-    private fun dexMetadata(apk: File): ByteArray? = runCatching {
-        val name = if (Build.VERSION.SDK_INT >= 31) "assets/aerial-dm/31.dm" else "assets/aerial-dm/28.dm"
-        java.util.zip.ZipFile(apk).use { zip -> zip.getEntry(name)?.let { e -> zip.getInputStream(e).use { it.readBytes() } } }
-    }.getOrNull()
-
-    private const val EXTRA_WITH_DM = "com.csc.mitv.update.WITH_DM"
-    private const val EXTRA_SELF = "com.csc.mitv.update.SELF"
-    private const val SELF_ASKED = 1
-    private const val SELF_AUTO = 2
 
     /**
      * The update's session while its answer or confirmation page is awaited, else null. Hisense VIDAA_TV
@@ -537,8 +477,6 @@ object Updates {
     internal fun onSessionResult(context: Context, intent: Intent) {
         val app = context.applicationContext
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        val self = intent.getIntExtra(EXTRA_SELF, 0)
-        if (self != 0) return onSelfResult(app, intent, status, auto = self == SELF_AUTO)
         val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
         if (id in abandoned) {
             Log.i(TAG, "session $id answered ($status) after it was given up")
@@ -564,21 +502,6 @@ object Updates {
             else -> {
                 val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 val file = apkFile(app)
-                // A firmware that turns the dex metadata down (INSTALL_FAILED_BAD_DEX_METADATA):
-                // the APK alone in a new session.
-                if (intent.getBooleanExtra(EXTRA_WITH_DM, false) && message.orEmpty().contains("DEX_METADATA", ignoreCase = true) &&
-                    Build.VERSION.SDK_INT >= 28 && file.isFile
-                ) {
-                    Log.w(TAG, "install session refused the dex metadata ($message); without it")
-                    scope.launch {
-                        if (!installBySessionAsync(app, file, withDm = false)) {
-                            Log.w(TAG, "install session without dex metadata failed; opening the installer")
-                            DiagLog.i("update: session without dm failed; installer")
-                            if (!file.isFile || !openInstaller(app, app, file)) install = Install.Failed(Failure.Blocked)
-                        }
-                    }
-                    return
-                }
                 Log.w(TAG, "install session failed ($status, $message); opening the installer")
                 DiagLog.i("update: session failed ($status, $message); installer")
                 if (!file.isFile || !openInstaller(app, app, file)) install = Install.Failed(Failure.Blocked)
@@ -595,25 +518,6 @@ object Updates {
             Log.w(TAG, "could not ask to confirm the update; opening the installer", it)
             giveUpOnSession(app, id, "session $id has no confirmation page (${it.javaClass.simpleName})")
         }
-    }
-
-    /** The answer to [reinstallSelf]: never the installer by ACTION_VIEW, which would carry no metadata. */
-    private fun onSelfResult(app: Context, intent: Intent, status: Int, auto: Boolean) {
-        val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
-        // Arrives in the new process, once the replace is done.
-        if (status == PackageInstaller.STATUS_SUCCESS) {
-            DiagLog.i("self compile: installed, odex ${SelfCompile.odexBytes(app)?.div(1024)} KB")
-            return
-        }
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && !auto) {
-            @Suppress("DEPRECATION")
-            val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-            if (confirm != null && runCatching { app.startActivity(confirm.addFlags(installerFlags(app))) }.isSuccess) return
-        }
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && id >= 0) runCatching { app.packageManager.packageInstaller.abandonSession(id) }
-        val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-        Log.w(TAG, "self compile: not installed ($status, $message)")
-        DiagLog.i("self compile: not installed ($status, $message)")
     }
 
     /** Resume failed checks; if the installer closed without replacing Aerial, reset its button. */
@@ -654,8 +558,8 @@ object Updates {
     }
 
     private fun apkFile(context: Context): File {
-        // Android 5 and 6 installers read a file:// URI, so there the APK sits where they can read it.
-        val dir = if (Build.VERSION.SDK_INT >= 24) context.cacheDir else context.externalCacheDir ?: context.cacheDir
+        // The Android 6 installer reads a file:// URI, so the APK sits where it can read it.
+        val dir = context.externalCacheDir ?: context.cacheDir
         return File(File(dir, "updates"), "aerial.apk")
     }
 
@@ -670,7 +574,7 @@ object Updates {
         testApk?.takeIf { it.isFile }?.let { test ->
             file.parentFile?.mkdirs()
             test.copyTo(file, overwrite = true)
-            if (Build.VERSION.SDK_INT < 24) file.setReadable(true, false)
+            file.setReadable(true, false)
             return verify(context, file)
         }
         val version = available ?: current
@@ -709,8 +613,8 @@ object Updates {
                 }
             }
             if (!part.renameTo(file)) error("could not keep the download")
-            // The installer on Android 5 and 6 opens the file itself.
-            if (Build.VERSION.SDK_INT < 24) file.setReadable(true, false)
+            // The Android 6 installer opens the file itself.
+            file.setReadable(true, false)
         } finally {
             part.delete()
         }
@@ -823,15 +727,13 @@ object Updates {
         else Intent.FLAG_ACTIVITY_NEW_TASK
 
     private fun openInstaller(context: Context, app: Context, file: File): Boolean {
-        if (Build.VERSION.SDK_INT < 24) {
-            val checked = verify(app, file)
-            if (checked == null || !sameSigner(app, checked)) {
-                Log.w(TAG, "external update APK failed re-verification before install")
-                return false
-            }
+        // The installer is handed a file:// URI, which Android 6 accepts; there is no FileProvider.
+        val checked = verify(app, file)
+        if (checked == null || !sameSigner(app, checked)) {
+            Log.w(TAG, "external update APK failed re-verification before install")
+            return false
         }
-        val uri = if (Build.VERSION.SDK_INT >= 24) FileProvider.getUriForFile(app, "${app.packageName}.files", file)
-        else Uri.fromFile(file)
+        val uri = Uri.fromFile(file)
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or installerFlags(app))

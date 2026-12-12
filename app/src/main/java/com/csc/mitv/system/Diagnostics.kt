@@ -18,6 +18,7 @@ import com.csc.mitv.settings.AerialSettings
 import com.csc.mitv.update.Updates
 import com.csc.mitv.wallpaper.PhoneServer
 import com.csc.mitv.wallpaper.Wallpapers
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -43,16 +44,16 @@ object Diagnostics {
     // AerialDiag is in DiagLog already; AerialWeather names the city.
     private val LOG_TAGS = listOf("AerialGuard", "AerialUpdates", "AerialStream", "AerialWallpaper", "AndroidRuntime")
 
+
     /**
-     * How much code ART compiled beside the APK. Installed without `compile -m speed`, Aerial runs
-     * interpreted until the system's background job compiles it, and Home's start takes about twice
-     * as long (Xiaomi MiTV-MFTR0: tiles at 0.8 s against 0.4 s). The oat folder cannot be listed by
-     * the app, only opened by name.
+     * Bytes of the code ART compiled beside the APK: a few hundred KB when only verified
+     * (interpreted), several MB when compiled. The oat folder cannot be listed by the app, only
+     * opened by name.
      */
-    private fun compiled(context: Context): String {
-        val oat = com.csc.mitv.update.SelfCompile.odexBytes(context)?.div(1024)
-        return "odex ${oat?.let { "$it KB" } ?: "-"}"
-    }
+    private fun odexBytes(context: Context): Long? = runCatching {
+        val dir = File(File(context.applicationInfo.sourceDir).parentFile, "oat")
+        listOf("arm", "arm64").map { File(dir, "$it/base.odex") }.firstOrNull { it.exists() }?.length()
+    }.getOrNull()
 
     fun report(context: Context): String = buildString {
         val pm = context.packageManager
@@ -61,7 +62,7 @@ object Diagnostics {
         appendLine("```")
         appendLine("MiTV        ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), package ${context.packageName}, installer ${installer(context) ?: "-"}")
         appendLine("Device      ${Build.MANUFACTURER} / ${Build.BRAND} / ${Build.MODEL} (device ${Build.DEVICE}, product ${Build.PRODUCT}, hardware ${Build.HARDWARE}, board ${Build.BOARD})")
-        appendLine("Android     ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})" + if (Build.VERSION.SDK_INT >= 23) ", patch ${Build.VERSION.SECURITY_PATCH}" else "")
+        appendLine("Android     ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), patch ${Build.VERSION.SECURITY_PATCH}")
         appendLine("Build       ${Build.DISPLAY}")
         appendLine("Fingerprint ${Build.FINGERPRINT}")
         listOf("ro.board.platform", "ro.product.cpu.abi", "ro.config.low_ram", "ro.build.characteristics", "persist.vt.use_home_pkg")
@@ -87,8 +88,8 @@ object Diagnostics {
         appendLine("**Takeover**")
         appendLine("```")
         appendLine("Grants      WRITE_SECURE_SETTINGS=${granted(context, Manifest.permission.WRITE_SECURE_SETTINGS)}" +
-            " overlay=${Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context)}" +
-            " WRITE_SETTINGS=${Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(context)}" +
+            " overlay=${Settings.canDrawOverlays(context)}" +
+            " WRITE_SETTINGS=${Settings.System.canWrite(context)}" +
             " install=${Build.VERSION.SDK_INT < 26 || pm.canRequestPackageInstalls()}" +
             " location=${granted(context, Manifest.permission.ACCESS_FINE_LOCATION)}" +
             restrictedSettings(context))
@@ -103,7 +104,7 @@ object Diagnostics {
         }
         appendLine("Sounds     sound_effects_enabled=${system(context, Settings.System.SOUND_EFFECTS_ENABLED)}")
         appendLine("Effects     ${AerialSettings.effects.key}, lite=${AerialSettings.lite}; ${DeviceClass.describe(context)}")
-        appendLine("Compiled    ${compiled(context)}; self compile ${com.csc.mitv.update.SelfCompile.diagnostics(context)}")
+        appendLine("Compiled    ${odexBytes(context)?.let { "$it KB" } ?: "-"}")
         appendLine("Frames      ${FrameStats.summary()}")
         appendLine("Settings    focus=${AerialSettings.focusStyle.key} one_row=${AerialSettings.oneRowHome} columns=${AerialSettings.homeColumns} peek=${AerialSettings.peekNextRow} names=${AerialSettings.showAllNames} plate=${AerialSettings.homePlate} boot_source=${AerialSettings.bootSource != null} boot_app=${AerialSettings.bootApp}")
         appendLine("            clock_hours=${AerialSettings.clockHours.key} home_locked=${AerialSettings.homeLocked} photo_minutes=${AerialSettings.photoMinutes} cec_switch=${AerialSettings.cecSwitch} hidden_sources=${AerialSettings.hiddenSources.size} volume_external=${SystemProbe.volume(context).external}")
@@ -197,7 +198,7 @@ object Diagnostics {
     private fun screen(context: Context): String {
         val display = context.getSystemService<WindowManager>()?.defaultDisplay ?: return "-"
         val m = DisplayMetrics().also { display.getRealMetrics(it) }
-        val modes = if (Build.VERSION.SDK_INT >= 23) display.supportedModes.joinToString { "${it.physicalWidth}x${it.physicalHeight}@${"%.0f".format(it.refreshRate)}" } else "-"
+        val modes = display.supportedModes.joinToString { "${it.physicalWidth}x${it.physicalHeight}@${"%.0f".format(it.refreshRate)}" }
         // The window can be turned where the display reads landscape: a box set to portrait (#1416).
         val win = context.resources.displayMetrics
         return "${m.widthPixels}x${m.heightPixels} ${m.densityDpi}dpi ${"%.0f".format(display.refreshRate)}Hz; modes $modes\n" +

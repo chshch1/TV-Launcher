@@ -76,9 +76,8 @@ object Brightness {
             // A Xiaomi TV where neither place works: open the TV's own backlight slider rather than
             // show one that changes nothing (issue #346).
             isXiaomi(context) -> null
-            // Before Android 6.0 WRITE_SETTINGS is granted at install.
             DeviceProfile.current(context).ignoresScreenBrightness ||
-                Build.VERSION.SDK_INT >= 23 && !Settings.System.canWrite(context) -> null
+                !Settings.System.canWrite(context) -> null
             else -> Settings.System.getInt(r, Settings.System.SCREEN_BRIGHTNESS, 128) / 255f
         }
     }

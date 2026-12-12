@@ -116,7 +116,6 @@ import com.csc.mitv.ui.theme.Motion
 import com.csc.mitv.ui.theme.Palette
 import com.csc.mitv.ui.theme.Type
 import com.csc.mitv.update.ReleaseNotes
-import com.csc.mitv.update.SelfCompile
 import com.csc.mitv.update.Updates
 import com.csc.mitv.wallpaper.PhoneServer
 
@@ -338,13 +337,6 @@ private fun MainPage(
                 onClick = { vm.overlay = Overlay.ControlCenter(CcPage.InputSettings) },
                 trailing = "$name ›",
             )
-        }
-
-        // Android 9 to 11, Aerial running uncompiled: reinstalling itself has the system compile it,
-        // which needs the owner's confirmation there (SelfCompile; 12+ does it by itself).
-        LaunchedEffect(Unit) { SelfCompile.recheck(context) }
-        if (SelfCompile.offered) {
-            MenuRow(Glyph.Download, stringResource(R.string.cc_self_compile), onClick = { SelfCompile.run(context, auto = false) })
         }
 
         // Installed from the APK alone: how to finish, on the TV or with a computer.

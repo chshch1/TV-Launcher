@@ -85,7 +85,6 @@ import com.csc.mitv.system.SystemProbe
 import com.csc.mitv.system.HomeReopen
 import com.csc.mitv.system.LaunchFallback
 import com.csc.mitv.system.settingsLaunchIntent
-import com.csc.mitv.update.SelfCompile
 import com.csc.mitv.update.Updates
 import com.csc.mitv.weather.Weather
 import kotlinx.coroutines.Dispatchers
@@ -284,7 +283,6 @@ class MainActivity : ComponentActivity() {
         Wallpapers.fitScreen(this)
         Weather.init(this)
         Updates.init(this)
-        lifecycleScope.launch(Dispatchers.IO) { SelfCompile.init(this@MainActivity) }
         CustomIcons.init(this)
         IconLibrary.init(this)
         SourceLooks.init(this)
@@ -538,7 +536,7 @@ class MainActivity : ComponentActivity() {
         idleHandler.postDelayed({
             val am = appCtx.getSystemService<AudioManager>() ?: return@postDelayed
             runCatching {
-                if (Build.VERSION.SDK_INT >= 23 && am.isStreamMute(AudioManager.STREAM_MUSIC)) return@runCatching
+                if (am.isStreamMute(AudioManager.STREAM_MUSIC)) return@runCatching
                 val level = am.getStreamVolume(AudioManager.STREAM_MUSIC)
                 val other = if (level > 0) level - 1 else 1
                 if (other > am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) return@runCatching
@@ -596,7 +594,7 @@ class MainActivity : ComponentActivity() {
 
     private fun volumeNow(): Pair<Int, Boolean>? = getSystemService<AudioManager>()?.let {
         runCatching {
-            it.getStreamVolume(AudioManager.STREAM_MUSIC) to (Build.VERSION.SDK_INT >= 23 && it.isStreamMute(AudioManager.STREAM_MUSIC))
+            it.getStreamVolume(AudioManager.STREAM_MUSIC) to it.isStreamMute(AudioManager.STREAM_MUSIC)
         }.getOrNull()
     }
 
@@ -646,11 +644,11 @@ class MainActivity : ComponentActivity() {
 
     private fun logWindow() {
         val m = resources.displayMetrics
-        val modes = if (Build.VERSION.SDK_INT >= 23) display()?.let { d ->
+        val modes = display()?.let { d ->
             val alt = if (Build.VERSION.SDK_INT >= 31) d.mode.alternativeRefreshRates.joinToString() else "?"
             "mode ${d.mode.modeId} ${d.mode.physicalWidth}x${d.mode.physicalHeight}@${d.mode.refreshRate} (seamless: $alt) of " +
                 d.supportedModes.joinToString { "${it.modeId}:${it.physicalWidth}x${it.physicalHeight}@${it.refreshRate}" }
-        } else null
+        }
         DiagLog.i(
             "display ${m.widthPixels}x${m.heightPixels} ${m.densityDpi}dpi, canvas density ${canvasDensity(m)}, uhd ${UhdCanvas.scale(this)} (${UhdCanvas.why}); $modes; " +
                 "hwui ${systemProperty("debug.hwui.renderer")}, soft_layer=${DiagLog.softLayer(this)}, hw_bitmaps=${DiagLog.hardwareBitmaps(this)}, soft_clock=${DiagLog.softClock(this)} (gles ${DiagLog.glesMajor(this)}), saver_fade_offscreen=${DiagLog.saverFadeOffscreen(this)}",
@@ -730,7 +728,6 @@ class MainActivity : ComponentActivity() {
         }
         DiagLog.i("screensaver starts (${Wallpapers.screensaver})")
         vm.screensaverVisible = true
-        SelfCompile.onScreensaver { vm.screensaverVisible }
         // Holding the screen on keeps the firmware's screensaver from starting over ours. After a
         // long stretch, let go so the TV's own power policy can still turn the panel off. Not
         // where the screen never goes off: letting go only handed it to the firmware's
@@ -940,7 +937,6 @@ class MainActivity : ComponentActivity() {
     /** What onStart does once the user is unlocked; also run by a start that was locked before. */
     private fun startWork() {
         DiagLog.i("onStart")
-        SelfCompile.onHomeStarted(this)
         // The phone and computer page, at any time the TV is on (only once unlocked: its token is
         // in credential-protected storage).
         val appCtx = applicationContext
@@ -1070,7 +1066,6 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         if (locked) return
         DiagLog.i("onStop")
-        SelfCompile.onHomeStopped()
         unregisterReceiver(packageReceiver)
         unregisterReceiver(volumeReceiver)
         unregisterReceiver(dayReceiver)
