@@ -13,7 +13,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17
 adb connect $XIAOMI_TV:5555 && adb install -r app/build/outputs/apk/release/MiTV.apk
 ```
 
-`tools/` 已删除（0.1.4 后这台电视只用 MiTV 一个桌面，安装靠手动 adb）。
+`tools/` 已删除（现在这台电视只用 MiTV 一个桌面，安装靠手动 adb）。
 
 - 连电视的命令（adb、curl 访问电视）需要关闭沙箱。
 - 在电视上测试一律用 release 版，并连同 APK 里的 .dm 一起装（`adb install-multiple -r x.apk x.dm`），装完看 `dumpsys package dexopt` 是 `speed-profile`。debug 版在电视上会卡；小米 MFTR0 上 `install -r` 后再 `compile -m speed` 得到的是没编译的 `verify`。
@@ -21,7 +21,7 @@ adb connect $XIAOMI_TV:5555 && adb install -r app/build/outputs/apk/release/MiTV
 
 ## 代码约定
 
-- 注释和标识符用英文，界面文字放 `res/values`（英文）、`res/values-zh`（中文），两份都要加，占位符要一致（俄语、乌克兰语、哈萨克语三套已在 0.1.4 删除，只留中英）。手机设置页 `assets/web/index.html` 的文字在 `KEYS` / `TEXTS` 表里，同样只有中英两份，脚本里不要写死文字。
+- 注释和标识符用英文，界面文字放 `res/values`（英文）、`res/values-zh`（中文），两份都要加，占位符要一致（俄语、乌克兰语、哈萨克语三套已删除，只留中英）。手机设置页 `assets/web/index.html` 的文字在 `KEYS` / `TEXTS` 表里，同样只有中英两份，脚本里不要写死文字。
 - 界面按 960×540dp 的画布设计（`MainActivity` 统一缩放），不要按真实 dpi 计算。
 - 动效：使用 `ui/theme/Theme.kt` 里的 `Motion` 曲线；会被打断的动画（比如焦点）用 spring；不在空闲时跑持续动画；每帧最多一次全屏绘制。
 - 遥控器可按的控件用 `ui/components/Pressable`，它只在「本控件上开始的按压」抬起时触发。

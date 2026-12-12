@@ -122,7 +122,7 @@ app/build/outputs/apk/release/MiTV.apk
 
 ```bash
 adb connect 192.168.1.20:5555
-adb install -r MiTV_v0.1.4_release.apk
+adb install -r MiTV_v0.1.0_release.apk
 adb shell pm grant com.csc.mitv android.permission.WRITE_SECURE_SETTINGS
 adb shell appops set com.csc.mitv SYSTEM_ALERT_WINDOW allow
 adb shell appops set com.csc.mitv REQUEST_INSTALL_PACKAGES allow
@@ -141,6 +141,12 @@ adb shell cmd role add-role-holder --user 0 android.app.role.HOME com.csc.mitv
 还原：`adb shell cmd role remove-role-holder --user 0 android.app.role.HOME com.csc.mitv`，再用 `adb shell pm enable <自带桌面包名>` 把自带桌面重新启用。
 
 升级同理：重新 `adb install -r` 一次，设置都保留；也可以在控制中心点「有新版本」直接装。
+
+从 `0.1.4`（versionCode 195）换过来要注意：版本号已从头计数，`0.1.0` 的 versionCode 是 1，`adb install -r` 会报 `INSTALL_FAILED_VERSION_DOWNGRADE`。先卸载再装（设置会丢），或者加 `-d` 强行降级（不保证后续能正常升级）：
+
+```bash
+adb uninstall com.csc.mitv
+```
 
 ---
 
