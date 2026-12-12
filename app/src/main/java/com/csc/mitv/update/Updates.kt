@@ -34,6 +34,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import android.content.BroadcastReceiver
 
 /**
  * Whether a newer release is out (issues #24, #76). Most owners stay on the version they installed
@@ -847,4 +848,9 @@ object Updates {
             false
         }
     }
+}
+
+/** Where the install session of an update from Control Center reports back (Updates.installBySession). */
+class UpdateResult : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = Updates.onSessionResult(context, intent)
 }

@@ -6,6 +6,14 @@ import android.os.IBinder
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
 import android.os.ResultReceiver
+import android.Manifest
+import android.app.Activity
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.util.Log
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import java.io.File
 
 /**
  * Asks Android's package manager to compile Aerial, as `adb shell cmd package compile` does, from
@@ -63,5 +71,37 @@ internal object PackageCompile {
             runCatching { err[0].close() }
             runCatching { err[1].close() }
         }
+    }
+}
+
+/** MiTV4-ANSM0 (Android 6.0.1) needs both storage permissions for its own external cache. */
+internal object LegacyUpdateStorage {
+    private const val REQUEST_STORAGE = 2101
+    private val permissions = arrayOf(
+        Manifest.permission.READ_EXTERNAL_STORAGE,
+        Manifest.permission.WRITE_EXTERNAL_STORAGE,
+    )
+
+    fun needsPermission(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT != Build.VERSION_CODES.M ||
+            permissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+        ) return false
+        val cache = context.externalCacheDir ?: return true
+        val directory = File(cache, "updates")
+        return !(directory.isDirectory || directory.mkdirs()) || !directory.canWrite()
+    }
+
+    fun requestPermission(context: Context) {
+        var current = context
+        while (current is ContextWrapper) {
+            if (current is Activity) {
+                ActivityCompat.requestPermissions(current, permissions, REQUEST_STORAGE)
+                return
+            }
+            val base = current.baseContext
+            if (base === current) break
+            current = base
+        }
+        Log.w("AerialUpdates", "no activity to request legacy update storage permission")
     }
 }
