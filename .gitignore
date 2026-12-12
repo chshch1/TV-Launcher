@@ -9,6 +9,3 @@ local.properties
 local/
 .DS_Store
 
-# Python bytecode from the tools/ regression scripts.
-__pycache__/
-*.pyc
