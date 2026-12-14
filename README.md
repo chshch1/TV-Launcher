@@ -172,3 +172,9 @@ adb uninstall com.csc.mitv
 [MIT](LICENSE)。界面用系统字体。系统 App 的图标来自 [Material Symbols](https://github.com/google/material-design-icons)（Apache 2.0）。天气数据来自 [Open-Meteo](https://open-meteo.com)。
 
 本项目基于 [pengchujin/aerial-tv](https://github.com/pengchujin/aerial-tv)（MIT）。
+
+## 🔗 关联仓库
+
+- [Csc-TV](https://github.com/chshch1/Csc-TV)：IPTV 播放列表、EPG 节目单与频道台标仓库。
+- [TV-Store](https://github.com/chshch1/TV-Store)：同作者的 Android TV 侧载工具。
+- [Csc-Bus](https://github.com/chshch1/Csc-Bus)：同作者的 Android 实时公交应用。
