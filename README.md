@@ -143,7 +143,7 @@ adb shell cmd role add-role-holder --user 0 android.app.role.HOME com.csc.mitv
 
 升级同理：重新 `adb install -r` 一次，设置都保留；也可以在控制中心点「有新版本」直接装。
 
-从 `0.1.4`（versionCode 195）换过来要注意：版本号已从头计数，`0.1.0` 的 versionCode 是 1，`adb install -r` 会报 `INSTALL_FAILED_VERSION_DOWNGRADE`。先卸载再装（设置会丢），或者加 `-d` 强行降级（不保证后续能正常升级）：
+从 `0.1.6`（versionCode 7）换过来要注意：版本号已从头计数，`0.1.0` 的 versionCode 是 1，`adb install -r` 会报 `INSTALL_FAILED_VERSION_DOWNGRADE`。先卸载再装（设置会丢），或者加 `-d` 强行降级（不保证后续能正常升级）：
 
 ```bash
 adb uninstall com.csc.mitv
