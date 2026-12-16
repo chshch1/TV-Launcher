@@ -33,7 +33,7 @@
 
 - **Kotlin + Jetpack Compose**，单模块单 APK；minSdk 23、targetSdk 34，只打 32 位 ARM（armeabi-v7a），2 MB 出头。
 - **小米专用瘦身版**：其他厂商的系统适配、`lite/` 旧界面模块、守护版（无障碍接管）、航拍影片、儿童 / 长辈模式、家长密码全部删除，包体 2.2 MB。
-- **一个安装包**：没有 `standard` / `guard` 两个变体，包名 `com.csc.mitv`，产物 `MiTV_v<版本>_release.apk`，应用内更新直接读本仓库的 Release。
+- **一个安装包**：没有 `standard` / `guard` 两个变体，包名 `com.csc.mitv`，产物 `TVLauncher_v<版本>_release.apk`，应用内更新直接读本仓库的 Release。
 
 ---
 
@@ -109,7 +109,7 @@ TV-Launcher/
 app/build/outputs/apk/release/MiTV.apk
 ```
 
-正式包走 GitHub Actions：给 `main` 打 `v*` tag 即触发构建，APK 以 `MiTV_v<版本>_release.apk` 挂到 Release；应用内的「有新版本」读的就是本仓库的 `releases/latest`。项目约定见 [AGENTS.md](AGENTS.md)。
+正式包走 GitHub Actions：给 `main` 打 `v*` tag 即触发构建，APK 以 `TVLauncher_v<版本>_release.apk` 挂到 Release；应用内的「有新版本」读的就是本仓库的 `releases/latest`。项目约定见 [AGENTS.md](AGENTS.md)。
 
 ---
 
@@ -123,7 +123,7 @@ app/build/outputs/apk/release/MiTV.apk
 
 ```bash
 adb connect 192.168.1.20:5555
-adb install -r MiTV_v0.1.0_release.apk
+adb install -r TVLauncher_v0.1.0_release.apk
 adb shell pm grant com.csc.mitv android.permission.WRITE_SECURE_SETTINGS
 adb shell appops set com.csc.mitv SYSTEM_ALERT_WINDOW allow
 adb shell appops set com.csc.mitv REQUEST_INSTALL_PACKAGES allow

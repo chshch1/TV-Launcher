@@ -569,7 +569,7 @@ object Updates {
      */
     @Volatile var testApk: File? = null
 
-    /** The release asset for [available], named the way the CI names it (MiTV_v2.28.4_release.apk). */
+    /** The release asset for [available], named the way the CI names it (TVLauncher_v2.28.4_release.apk). */
     private suspend fun downloadFrom(context: Context, file: File): PackageInfo? {
         testApk?.takeIf { it.isFile }?.let { test ->
             file.parentFile?.mkdirs()
@@ -578,7 +578,7 @@ object Updates {
             return verify(context, file)
         }
         val version = available ?: current
-        val sources = listOf("$LATEST/MiTV_v${version}_release.apk")
+        val sources = listOf("$LATEST/TVLauncher_v${version}_release.apk")
         for (url in sources) {
             val ok = runCatching { download(url, file) }
                 .onFailure { Log.w(TAG, "could not download $url", it) }
